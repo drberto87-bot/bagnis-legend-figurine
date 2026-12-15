@@ -223,7 +223,7 @@ $("#filt").onclick=e=>{const b=e.target.closest("button");if(!b)return;filt=b.da
  document.querySelectorAll(".cell").forEach(c=>c.hidden=!visible(+c.dataset.i))};
 // tocco = una copia in più; tenere premuto (o tasto destro) = pannello per correggere
 const commit=a=>{save();queueSync(a);a.forEach(renderCell);renderStats()};
-let lp=null,lpDone=false;
+let lp=null,lpDone=false,quiet=0,lastTap={i:0,t:0};// quiet: dopo il pannello i tocchi sulle figurine non contano per un attimo
 const lpStop=()=>{if(lp){clearTimeout(lp.t);lp.c.classList.remove("press");lp=null}};
 $("#blocks").addEventListener("pointerdown",e=>{const c=e.target.closest(".cell");lpDone=false;lpStop();if(!c||e.button)return;
  c.classList.add("press");lp={c,x:e.clientX,y:e.clientY,t:setTimeout(()=>{lpDone=true;lpStop();navigator.vibrate&&navigator.vibrate(30);openFix(+c.dataset.i)},500)}});
@@ -231,7 +231,8 @@ $("#blocks").addEventListener("pointermove",e=>{if(lp&&Math.hypot(e.clientX-lp.x
 ["pointerup","pointercancel","pointerleave"].forEach(t=>$("#blocks").addEventListener(t,lpStop));
 $("#blocks").addEventListener("contextmenu",e=>{const c=e.target.closest(".cell");if(!c)return;e.preventDefault();lpStop();lpDone=true;openFix(+c.dataset.i)});
 $("#blocks").onclick=e=>{const c=e.target.closest(".cell");if(!c)return;if(lpDone&&e.detail){lpDone=false;return}lpDone=false;
- const i=+c.dataset.i,sn=snap([i]);apply(i,"add");commit([i]);
+ const i=+c.dataset.i,now=Date.now();if(now<quiet||(lastTap.i===i&&now-lastTap.t<350))return;lastTap={i,t:now};// niente doppioni da tocchi doppi involontari
+ const sn=snap([i]);apply(i,"add");commit([i]);
  const el=document.querySelector(`.cell[data-i="${i}"]`);el.classList.remove("pop");void el.offsetWidth;el.classList.add("pop");
  toast(`N° ${i}: ${stTxt(i)}`,{sn,fix:i})};
 $("#quick").onsubmit=e=>{e.preventDefault();const a=parseNums($("#qn").value);if(!a.length){toast("Scrivi dei numeri da 1 a "+TOT);return}
@@ -240,7 +241,8 @@ $("#quick").onsubmit=e=>{e.preventDefault();const a=parseNums($("#qn").value);if
 
 // pannello "correggi"
 const fix=$("#fix");let fixI=0,fixSn=null,fixArm=false,fixDown=false;
-function fixUpd(){const d=S.dup[fixI]||0;$("#fixT").textContent="Figurina N° "+fixI;$("#fixNow").textContent="Ora: "+stTxt(fixI);$("#fixN").textContent=d;
+function fixUpd(){const d=S.dup[fixI]||0,fc=$("#fixCell");fc.className="cell "+cellCls(fixI);fc.innerHTML=fixI+(d?`<sup>${d}</sup>`:"");
+ fix.querySelector("[data-s=have]").textContent=d?"Ce l'ho, senza doppioni":"Ce l'ho";$("#fixT").textContent="Figurina N° "+fixI;$("#fixNow").textContent="Ora: "+stTxt(fixI);$("#fixN").textContent=d;
  fix.querySelector("[data-s=miss]").setAttribute("aria-pressed",!owned(fixI));fix.querySelector("[data-s=have]").setAttribute("aria-pressed",owned(fixI)&&!d);
  fix.querySelector("[data-s=minus]").disabled=!d}
 function openFix(i){if(fix.open&&fixI===i)return;if(fix.open)fix.close();
@@ -250,8 +252,9 @@ fix.addEventListener("pointerdown",e=>{fixArm=true;fixDown=e.target===fix});
 fix.onclick=e=>{if(e.target===fix){if(fixDown)fix.close();return}
  const b=e.target.closest("[data-s]");if(!b||(!fixArm&&e.detail))return;const s=b.dataset.s;
  if(s==="close"){fix.close();return}
- apply(fixI,{miss:"miss",have:"have",plus:"dup",minus:"undup"}[s]);commit([fixI]);fixUpd()};
-fix.onclose=()=>{const sn=fixSn,i=fixI;fixSn=null;if(!sn)return;const [,h,d]=sn[0];
+ apply(fixI,{miss:"miss",have:"have",plus:"dup",minus:"undup"}[s]);commit([fixI]);fixUpd();
+ if(s==="miss"||s==="have")fix.close()};
+fix.onclose=()=>{quiet=Date.now()+450;const sn=fixSn,i=fixI;fixSn=null;if(!sn)return;const [,h,d]=sn[0];
  if(!!(h||d)!==owned(i)||(d||0)!==(S.dup[i]||0))toast(`N° ${i}: ${stTxt(i)}`,{sn,fix:i})};
 const goTo=el=>{const t=$(".tools"),sticky=getComputedStyle(t).position==="sticky";
  const off=$("nav").offsetHeight+(sticky?t.offsetHeight:0)+12;

@@ -131,7 +131,8 @@ details.cardd .in{padding:0 18px 18px}
 .cell.have{border:2px solid var(--haveBd);background:var(--haveBg);color:var(--ink)}
 .cell.have::after{content:"✓";position:absolute;top:1px;right:4px;font-size:12px;color:var(--haveBd)}
 .cell.dup{border:2px solid var(--dupBd);background:var(--dupBg);color:var(--ink)}
-.cell.press{transform:scale(.92)}
+.cell.press{transform:scale(.92);animation:hold .5s linear .12s forwards}
+@keyframes hold{to{box-shadow:0 0 0 6px var(--goldbg)}}
 .cell.pop{animation:pop .25s}
 @keyframes pop{50%{transform:scale(1.15)}}
 .cell.hit{outline:3px solid var(--goldbg);outline-offset:2px}
@@ -153,7 +154,9 @@ dialog.sheet[open]{animation:up .2s ease-out}
 @keyframes up{from{transform:translateY(100%)}}
 .sheet .in{display:grid;gap:12px}
 .sheet h2{font-family:Cinzel,Georgia,serif;font-weight:700;font-size:26px}
-.sheet .now{margin:-6px 0 2px;color:var(--mute);font-weight:700}
+.fixhead{display:flex;gap:14px;align-items:center}.fixhead .cell{width:54px;flex:none;pointer-events:none;display:grid;place-items:center}
+.sheet .now{margin:2px 0 0;color:var(--mute);font-weight:700}
+.sheet .tip{margin:-4px 0 0;text-align:center;color:var(--mute);font-size:15px}
 .big{display:flex;align-items:center;justify-content:center;gap:10px;width:100%;min-height:60px;border-radius:14px;font-size:20px;font-weight:800;border:3px solid;color:var(--ink)}
 .big.miss{background:var(--missBg);border-color:var(--missBd);border-style:dashed;color:var(--missInk)}
 .big.have{background:var(--haveBg);border-color:var(--haveBd)}
@@ -374,11 +377,12 @@ footer .motto{color:#e8c98f;font-size:15px}
 
 <dialog id="dlg"><form class="in" id="pform" method="dialog"></form></dialog>
 <dialog class="sheet" id="fix" aria-labelledby="fixT"><div class="in">
- <h2 id="fixT"></h2><p class="now" id="fixNow" aria-live="polite"></p>
+ <div class="fixhead"><span class="cell" id="fixCell" aria-hidden="true"></span><div><h2 id="fixT"></h2><p class="now" id="fixNow" aria-live="polite"></p></div></div>
  <button class="big miss" data-s="miss">Mi manca</button>
  <button class="big have" data-s="have">Ce l'ho</button>
  <div class="dupr"><span>Doppioni</span><button data-s="minus" aria-label="Un doppione in meno">−</button><output id="fixN">0</output><button data-s="plus" aria-label="Un doppione in più">+</button></div>
  <button class="btn" data-s="close" style="min-height:52px;font-size:18px">Fatto</button>
+ <p class="tip">“Mi manca” e “Ce l'ho” chiudono subito. Per chiudere puoi anche toccare fuori.</p>
 </div></dialog>
 <div class="toast" id="toast" role="status"><span id="tmsg"></span><button id="tundo" hidden>Annulla</button><button id="tfix" class="ghost" hidden>Correggi</button></div>
 
