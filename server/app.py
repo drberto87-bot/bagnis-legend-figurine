@@ -210,6 +210,35 @@ def same_origin(request: Request) -> None:
 
 NICK_RE = re.compile(r"^[\w àèéìòù.'-]{3,20}$", re.UNICODE)
 HANDLE_RE = re.compile(r"^[A-Za-z0-9._]{1,40}$")
+FB_ID_RE = re.compile(r"^id:\d{3,25}$")
+FB_SHARE_RE = re.compile(r"^share:[A-Za-z0-9]{3,40}$")
+
+
+def norm_social(t: str, raw: str) -> tuple[str, str]:
+    """Accetta il nome utente oppure il link copiato da Instagram/Facebook.
+    Restituisce (tipo, handle) dove handle è 'nome', 'id:123' (profile.php) o 'share:abc' (link di condivisione)."""
+    s = raw.strip()
+    m = re.match(r"^(?:https?://)?(?:[a-z]+\.)?(instagram\.com|instagr\.am|facebook\.com|fb\.com|fb\.me)/(.*)$", s, re.I)
+    if m:
+        host, rest = m.group(1).lower(), m.group(2)
+        t = "ig" if host.startswith("instagr") else "fb"
+        path, _, query = rest.partition("?")
+        parts = [p for p in path.split("/") if p]
+        if t == "fb" and parts[:1] == ["profile.php"]:
+            q = urllib.parse.parse_qs(query)
+            return t, "id:" + (q.get("id", [""])[0])
+        if t == "fb" and parts[:1] == ["share"] and len(parts) > 1:
+            return t, "share:" + parts[-1]
+        if parts[:1] == ["people"] and len(parts) > 2:
+            return t, "id:" + parts[2]
+        s = parts[0] if parts else ""
+    return t, s.lstrip("@")
+
+
+def valid_handle(t: str, h: str) -> bool:
+    if t == "fb" and (FB_ID_RE.match(h) or FB_SHARE_RE.match(h)):
+        return True
+    return bool(HANDLE_RE.match(h))
 
 
 def public_user(u: sqlite3.Row) -> dict:
@@ -298,13 +327,15 @@ def update_me(p: Profile, u=Depends(current_user)):
     if not 0 <= p.contea < N_CONTEE:
         raise HTTPException(400, "Contea non valida")
     t = p.soc_t if p.soc_t in ("ig", "fb") else ""
-    h = p.soc_h.strip().lstrip("@")
-    if h and not HANDLE_RE.match(h):
-        raise HTTPException(400, "Nome utente social non valido")
+    t, h = norm_social(t, p.soc_h[:300]) if t or p.soc_h.strip() else ("", "")
+    if t not in ("ig", "fb"):
+        t = ""
+    if h and not valid_handle(t, h):
+        raise HTTPException(400, "Link o nome utente del profilo non valido")
     with tx() as con:
         con.execute("UPDATE users SET contea=?,soc_t=?,soc_h=?,soc_pub=? WHERE id=?",
                     (p.contea, t, h if t else "", int(p.soc_pub and bool(t and h)), u["id"]))
-    return {"ok": True}
+    return {"ok": True, "soc": {"t": t, "h": h if t else "", "pub": bool(p.soc_pub and t and h)}}
 
 
 class Delete(BaseModel):

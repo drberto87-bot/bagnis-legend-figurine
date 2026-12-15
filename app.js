@@ -1,6 +1,6 @@
 {
 const TOT=581;
-const CONTEE=[{n:"Contea dell'Alce",s:"Alce",c:"#2c5f8a",img:"alce.jpg"},{n:"Contea del Granchio",s:"Granchio",c:"#c8455a",img:"granchio.jpg"},{n:"Contea della Trota",s:"Trota",c:"#c08a1e",img:"trota.jpg"},{n:"Contea della Vipera",s:"Vipera",c:"#3e6b3f",img:"vipera.jpg"}];
+const CONTEE=[{n:"Contea dell'Alce",s:"Alce",c:"#244767",img:"alce.jpg"},{n:"Contea del Granchio",s:"Granchio",c:"#9b2328",img:"granchio.jpg"},{n:"Contea della Trota",s:"Trota",c:"#a8771a",img:"trota.jpg"},{n:"Contea della Vipera",s:"Vipera",c:"#34522f",img:"vipera.jpg"}];
 const SEZ=[{n:"Contea dell'Alce",a:1,z:150,k:0},{n:"Contea del Granchio",a:151,z:283,k:1},{n:"Contea della Trota",a:284,z:431,k:2},{n:"Contea della Vipera",a:432,z:565,k:3},{n:"Sponsor",a:566,z:581,k:-1}];
 let PUNTI=["Stand Bagni's Games in piazza (sabato 10-12)","Biblioteca comunale (orari di apertura)","Edicola del centro","Festa finale dei Giochi"];
 const KEY="bg-scambio-v2";
@@ -35,6 +35,7 @@ async function flush(){if(!pending.size)return;const items=[...pending].map(n=>[
  try{await api("album",{method:"POST",body:{items}});refreshMatches()}catch(e){fail(e)}}
 let profT=null;
 function saveProfile(){if(MODE!=="server")return;clearTimeout(profT);profT=setTimeout(()=>api("me",{method:"PUT",body:{contea:S.contea,soc_t:S.soc.t,soc_h:S.soc.h,soc_pub:S.soc.pub}}).then(refreshMatches).catch(fail),600)}
+const saveSocial=()=>MODE!=="server"?Promise.resolve({soc:S.soc}):api("me",{method:"PUT",body:{contea:S.contea,soc_t:S.soc.t,soc_h:S.soc.h,soc_pub:S.soc.pub}});
 
 // ------------------------------------------------ demo
 const NOMI=["Falco Veloce","Volpe Rossa","Lupo del Serchio","Gatto Nero","Aquila Reale","Riccio Furbo","Tasso Saggio","Cervo Agile","Gufo Notturno","Orso Bruno","Lince Grigia","Scoiattolo","Cinghiale","Airone Bianco"];
@@ -61,8 +62,22 @@ const getProps=()=>MODE==="server"?PROPS:demoProps();
 
 // ------------------------------------------------ comuni
 const ICO={ig:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="18" height="18" rx="5"/><circle cx="12" cy="12" r="4"/><circle cx="17.5" cy="6.5" r="1" fill="currentColor"/></svg>',fb:'<svg viewBox="0 0 24 24" fill="currentColor"><path d="M14 8h3V4h-3c-2.8 0-4 1.8-4 4.5V11H7v4h3v6h4v-6h3l1-4h-4V8.6c0-.4.3-.6.6-.6z"/></svg>'};
-const socUrl=s=>s.t==="ig"?"https://www.instagram.com/"+encodeURIComponent(s.h)+"/":"https://www.facebook.com/"+encodeURIComponent(s.h);
-const socChip=s=>s&&ICO[s.t]?`<a class="soc" href="${socUrl(s)}" target="_blank" rel="noopener">${ICO[s.t]}@${esc(s.h)}</a>`:"";
+const socUrl=s=>{const h=String(s.h);if(s.t==="ig")return"https://www.instagram.com/"+encodeURIComponent(h)+"/";
+ if(h.startsWith("id:"))return"https://www.facebook.com/profile.php?id="+encodeURIComponent(h.slice(3));
+ if(h.startsWith("share:"))return"https://www.facebook.com/share/"+encodeURIComponent(h.slice(6))+"/";
+ return"https://www.facebook.com/"+encodeURIComponent(h)};
+const socName=s=>s.t==="ig"?"@"+s.h:/^(id|share):/.test(s.h)?"Facebook":s.h;
+const socChip=s=>s&&ICO[s.t]&&s.h?`<a class="soc ${s.t}" href="${socUrl(s)}" target="_blank" rel="noopener" title="Apri su ${s.t==="ig"?"Instagram":"Facebook"}">${ICO[s.t]}${esc(socName(s))}</a>`:"";
+// accetta il nome utente oppure il link copiato dall'app (uguale al server)
+function normSoc(t,raw){let s=String(raw||"").trim();
+ const m=s.match(/^(?:https?:\/\/)?(?:[a-z]+\.)?(instagram\.com|instagr\.am|facebook\.com|fb\.com|fb\.me)\/(.*)$/i);
+ if(m){t=/^instagr/i.test(m[1])?"ig":"fb";const [path,query=""]=m[2].split("?");const parts=path.split("/").filter(Boolean);
+  if(t==="fb"&&parts[0]==="profile.php")return{t,h:"id:"+(new URLSearchParams(query).get("id")||"")};
+  if(t==="fb"&&parts[0]==="share"&&parts.length>1)return{t,h:"share:"+parts[parts.length-1]};
+  if(parts[0]==="people"&&parts.length>2)return{t,h:"id:"+parts[2]};
+  s=parts[0]||""}
+ return{t,h:s.replace(/^@/,"")}}
+const socValid=(t,h)=>/^[A-Za-z0-9._]{1,40}$/.test(h)||(t==="fb"&&/^(id:\d{3,25}|share:[A-Za-z0-9]{3,40})$/.test(h));
 const owned=i=>!!(S.have[i]||S.dup[i]);
 const myMiss=()=>{const a=[];for(let i=1;i<=TOT;i++)if(!owned(i))a.push(i);return a};
 const myDups=()=>Object.keys(S.dup).map(Number).filter(i=>S.dup[i]>0).sort((a,b)=>a-b);
@@ -107,7 +122,10 @@ function renderStats(){
  const own=TOT-myMiss().length,dups=myDups().reduce((s,i)=>s+S.dup[i],0);
  $("#tot").innerHTML=`<div><b>${Math.round(own/TOT*100)}%</b><span>album completo · ${own} su ${TOT}</span></div><div><b>${TOT-own}</b><span>figurine che ti mancano</span></div><div><b>${dups}</b><span>doppioni da scambiare</span></div>`;
  renderBadges();
- const s=S.soc||{};$("#profSum").textContent=(S.nick||"senza soprannome")+" · "+CONTEE[S.contea].n+(s.t&&s.pub&&s.h?" · @"+s.h:"");
+ const s=S.soc||{};$("#profSum").textContent=(S.nick||"senza soprannome")+" · "+CONTEE[S.contea].n+(s.t&&s.pub&&s.h?" · "+socName(s):"");
+ const m=compact(myMiss()),d=compact(myDups());
+ $("#waMiss").href="https://wa.me/?text="+encodeURIComponent("Bagni's Legend – mi mancano: "+(m||"nessuna!"));
+ $("#waDup").href="https://wa.me/?text="+encodeURIComponent("Bagni's Legend – doppioni: "+(d||"nessuno"));
 }
 
 // ------------------------------------------------ scambi
@@ -217,16 +235,36 @@ $("#contea").innerHTML=contOpts;$("#regContea").innerHTML=contOpts;$("#fbContea"
 $("#fCont").innerHTML+=contOpts;
 $("#contea").onchange=e=>{S.contea=+e.target.value;save();saveProfile();renderStats()};
 $("#nick").oninput=e=>{if(MODE!=="demo")return;S.nick=e.target.value;save();renderStats()};
-const socUpd=user=>{if(user){S.soc={t:$("#soc").value,h:$("#socH").value.trim().replace(/^@/,""),pub:$("#socPub").checked};save();saveProfile()}
- const on=!!S.soc.t;$("#socH").disabled=!on;$("#socPub").disabled=!on;
- $("#socNote").textContent=on&&S.soc.pub&&S.soc.h?"Gli altri vedranno @"+S.soc.h+" accanto al tuo soprannome.":"Il tuo profilo social resta nascosto finché non spunti la casella.";renderStats()};
-["#soc","#socH","#socPub"].forEach(q=>$(q).addEventListener("input",()=>socUpd(true)));
+// ---- profilo social: si sceglie Instagram/Facebook e si incolla il link copiato dall'app
+const HOW={ig:["Apri l'app <b>Instagram</b> sul telefono.","Tocca la tua foto in basso a destra: si apre il tuo profilo.","Tocca <b>Condividi profilo</b> (oppure i tre puntini ⋯) e poi <b>Copia link</b>.","Torna qui e premi il pulsante giallo <b>Incolla</b>, poi <b>Salva</b>."],
+ fb:["Apri l'app <b>Facebook</b> sul telefono.","Tocca la tua foto o il tuo nome: si apre il tuo profilo.","Tocca i tre puntini <b>⋯</b> e poi <b>Copia link del profilo</b>.","Torna qui e premi il pulsante giallo <b>Incolla</b>, poi <b>Salva</b>."]};
+let socT="";
+function socPick(t){socT=t;document.querySelectorAll("#socPick button").forEach(b=>b.setAttribute("aria-pressed",b.dataset.t===t));
+ $("#socFields").hidden=!t;if(t){$("#howTxt").innerHTML=HOW[t].map(x=>`<li>${x}</li>`).join("");
+  $("#socH").placeholder=t==="ig"?"es. https://www.instagram.com/tuonome":"es. https://www.facebook.com/tuonome"}socPreview()}
+function socPreview(){const n=normSoc(socT,$("#socH").value),ok=!!socT&&!!n.h&&socValid(n.t,n.h);
+ $("#socTest").hidden=!ok;if(ok)$("#socTest").href=socUrl(n);return ok?n:null}
+function socNote(){const s=S.soc||{};$("#socNote").textContent=s.t&&s.h?(s.pub?"Collegato: gli altri vedono il pulsante "+(s.t==="ig"?"Instagram":"Facebook")+" accanto al tuo soprannome.":"Collegato ma nascosto: spunta la casella per farlo vedere agli altri."):"Nessun profilo collegato."}
+$("#socPick").onclick=e=>{const b=e.target.closest("button");if(!b)return;socPick(b.dataset.t);
+ if(!b.dataset.t&&S.soc&&S.soc.t){S.soc={t:"",h:"",pub:false};save();saveSocial().then(()=>{socNote();renderStats();refreshMatches();toast("Profilo social tolto")}).catch(fail)}};
+$("#socH").addEventListener("input",socPreview);
+$("#socPaste").onclick=async()=>{try{const t=await navigator.clipboard.readText();if(!t){toast("Non hai ancora copiato nulla");return}
+  $("#socH").value=t.trim();const n=normSoc(socT,t);if(n.t&&n.t!==socT)socPick(n.t);else socPreview();
+  toast(socPreview()?"Link incollato: ora premi Salva":"Questo non sembra il link di un profilo")}
+ catch(e){$("#socH").focus();toast("Tieni premuto nel riquadro e scegli Incolla")}};
+$("#socSave").onclick=async()=>{const n=socPreview();
+ if(!n){toast(socT?"Incolla il link del profilo o scrivi il nome utente":"Scegli Instagram o Facebook");$("#socH").focus();return}
+ S.soc={t:n.t,h:n.h,pub:$("#socPub").checked};save();
+ try{const r=await saveSocial();if(r&&r.soc)S.soc=r.soc}catch(e){fail(e);return}
+ $("#socH").value=S.soc.h&&!/^(id|share):/.test(S.soc.h)?S.soc.h:socUrl(S.soc);socNote();renderStats();refreshMatches();toast("Profilo social salvato")};
+$("#socPub").onchange=()=>{if(S.soc&&S.soc.t&&S.soc.h){S.soc.pub=$("#socPub").checked;save();saveSocial().then(()=>{socNote();renderStats();refreshMatches()}).catch(fail)}};
+document.querySelectorAll("[data-showpw]").forEach(c=>c.onchange=()=>c.closest("form").querySelectorAll("input[name=password]").forEach(i=>i.type=c.checked?"text":"password"));
 function fillFb(){if(MODE!=="server")return;$("#linkFb").hidden=!(CFG.fb&&!ME.fb);$("#unlinkFb").hidden=!(ME.fb&&ME.has_pw)}
 $("#unlinkFb").onclick=async()=>{try{await api("me/unlink_fb",{method:"POST"});ME.fb=false;fillFb();toast("Facebook scollegato")}catch(e){fail(e)}};
 $("#fFb").onsubmit=async e=>{e.preventDefault();const f=e.target,fd=new FormData(f),err=f.querySelector(".err");err.textContent="";
  try{await api("register_fb",{method:"POST",body:{nick:fd.get("nick"),contea:+fd.get("contea")}});history.replaceState(null,"","#album");await enter()}catch(x){err.textContent=x.message}};
 function fillProfile(){fillFb();$("#contea").value=S.contea;$("#nick").value=S.nick;S.soc=S.soc||{t:"",h:"",pub:false};
- $("#soc").value=S.soc.t;$("#socH").value=S.soc.h;$("#socPub").checked=S.soc.pub;socUpd(false)}
+ const s=S.soc;$("#socH").value=s.h?(/^(id|share):/.test(s.h)?socUrl(s):s.h):"";$("#socPub").checked=s.t?!!s.pub:true;socPick(s.t||"");socNote()}
 const copy=async(t,ok)=>{try{await navigator.clipboard.writeText(t);toast(ok)}catch(e){toast("Copia non riuscita su questo dispositivo")}};
 $("#copyMiss").onclick=()=>copy("Bagni's Legend – mi mancano: "+compact(myMiss()),"Lista mancanti copiata");
 $("#copyDup").onclick=()=>copy("Bagni's Legend – doppioni: "+compact(myDups()),"Lista doppioni copiata");
