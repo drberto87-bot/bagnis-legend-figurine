@@ -1,0 +1,441 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Bagni's Legend – Scambio figurine</title>
+<meta name="claude:search" content="Prototipo di sito per scambiare i doppioni dell'album di figurine di un gioco tra quattro contee di paese, con scudo araldico e stemmi animali. Si segnano le figurine che si hanno, i doppioni e le mancanti tramite il solo numero, si vede l'avanzamento per contea e il sito trova i collezionisti con cui fare uno scambio alla pari, proponendo un incontro in un punto pubblico. Ricorda una bacheca di scambio figurine, ma online e senza dati personali.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Alfa+Slab+One&family=Nunito:wght@400;600;800&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;
+--bg:light-dark(#f6f2ea,#15171b);--paper:light-dark(#fffdf8,#1d1f24);--card:light-dark(#ffffff,#22252b);--ink:light-dark(#1d1f24,#f1ece2);--mute:light-dark(#5f5a52,#b3ab9c);
+--gold:light-dark(#9a6a28,#d9a85a);--goldbg:#c9974a;--line:light-dark(#e2dccf,#363a43);--dark:#1d1f24;
+--alce:#2c5f8a;--granchio:#c8455a;--trota:#d9a02f;--vipera:#3e6b3f;
+--haveBg:light-dark(#e3edf6,#21384d);--haveBd:#2c5f8a;--dupBg:light-dark(#f8e1e5,#4d2430);--dupBd:#c8455a}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Nunito,system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{font-family:"Alfa Slab One",Georgia,serif;font-weight:400;line-height:1.05;margin:0}
+button,input,select{font:inherit;font-size:16px}
+button{cursor:pointer}
+:focus-visible{outline:3px solid var(--goldbg);outline-offset:2px}
+.wrap{max-width:1240px;margin:0 auto;padding:0 16px}
+html{scroll-padding-top:72px}
+
+/* hero */
+.hero{background:var(--paper);border-bottom:1px solid var(--line);position:relative;overflow:hidden}
+.hero::before{content:"";position:absolute;inset:0;background:repeating-linear-gradient(135deg,transparent 0 22px,light-dark(#f3ece0,#202329) 22px 23px);opacity:.7}
+.hero .wrap{position:relative;display:grid;grid-template-columns:minmax(0,1.3fr) minmax(0,1fr);gap:24px;align-items:center;padding-block:20px 18px}
+.hero h1{font-size:clamp(38px,6vw,64px);letter-spacing:.5px}
+.hero h1 em{display:block;font-style:normal;color:var(--gold)}
+.orn{display:flex;align-items:center;gap:10px;color:var(--gold);margin:12px 0;max-width:340px}
+.orn::before,.orn::after{content:"";flex:1;height:2px;background:currentColor}
+.orn i{width:10px;height:10px;background:currentColor;transform:rotate(45deg)}
+.hero .sub{font-family:"Alfa Slab One";font-size:clamp(18px,2.4vw,24px);margin:0}
+.hero p.lead{max-width:48ch;margin:12px 0 18px}
+.hero .shield{justify-self:center;width:min(100%,240px);filter:drop-shadow(0 12px 18px #0004)}
+.cta{display:flex;gap:10px;flex-wrap:wrap}
+@media(max-width:720px){.hero .wrap{grid-template-columns:minmax(0,1fr) 120px;gap:12px}.hero .shield{width:120px;align-self:start}.hero p.lead{grid-column:1/-1}.hero .txt{display:contents}.hero .cta{grid-column:1/-1}}
+
+nav{background:var(--dark);position:sticky;top:0;z-index:5;border-bottom:3px solid var(--goldbg)}
+nav .wrap{display:flex;gap:6px;overflow-x:auto;padding-block:8px}
+nav button{flex:none;border:0;background:transparent;color:#e9e2d4;font-weight:800;padding:10px 16px;border-radius:999px;min-height:44px}
+nav button[aria-current=true]{background:var(--goldbg);color:#1d1f24}
+nav .n{display:inline-block;background:var(--granchio);color:#fff;border-radius:999px;font-size:13px;padding:0 7px;margin-left:6px}
+main{padding:24px 0 48px}
+section[hidden]{display:none}
+.card{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:18px}
+.row{display:flex;gap:10px;flex-wrap:wrap;align-items:center}
+.muted{color:var(--mute);font-size:14px}
+.note{font-size:13px;color:var(--mute);margin-top:8px}
+
+/* contee */
+.contee{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px;margin-bottom:16px}
+@media(max-width:820px){.contee{grid-template-columns:repeat(2,minmax(0,1fr))}}
+.ct{display:grid;grid-template-columns:64px minmax(0,1fr);gap:12px;align-items:center;text-align:left;background:var(--card);border:1px solid var(--line);border-top:6px solid var(--c);border-radius:14px;padding:12px;color:var(--ink)}
+.ct img{width:64px;height:64px;border-radius:50%;object-fit:cover;border:3px solid var(--c)}
+.ct b{font-family:"Alfa Slab One";font-weight:400;font-size:17px;line-height:1.1;display:block}
+.ct .pc{font-family:"Alfa Slab One";font-size:26px;line-height:1}
+.bar{height:8px;background:var(--line);border-radius:99px;overflow:hidden;margin-top:6px}.bar i{display:block;height:100%;background:var(--c,var(--goldbg))}
+
+.tot{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;margin-bottom:16px}
+.tot div{background:var(--dark);color:#f1ece2;border-radius:14px;padding:12px 16px}
+.tot b{display:block;font-family:"Alfa Slab One";font-weight:400;font-size:30px;line-height:1;color:#e8c98f}
+.tot span{font-size:14px;opacity:.85}
+
+.prof{display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:12px}
+label.f{display:grid;gap:4px;font-weight:800;font-size:14px}
+input[type=text],input[type=number],select{border:2px solid var(--line);background:var(--bg);color:var(--ink);border-radius:12px;padding:9px 12px;min-height:44px;width:100%}
+details.cardd{background:var(--card);border:1px solid var(--line);border-radius:16px;margin-bottom:16px}
+details.cardd summary{padding:14px 18px;font-weight:800;cursor:pointer;min-height:44px}
+details.cardd .in{padding:0 18px 18px}
+
+.tools{z-index:4;background:var(--card);border:1px solid var(--line);border-radius:16px;padding:12px;display:grid;gap:10px}
+.seg{display:flex;gap:4px;flex-wrap:wrap}
+.seg button,.btn{border:2px solid var(--ink);background:transparent;color:var(--ink);border-radius:12px;padding:8px 14px;min-height:44px;font-weight:800}
+.seg button[aria-pressed=true]{background:var(--ink);color:var(--bg)}
+.seg button[data-m=dup][aria-pressed=true]{background:var(--dupBd);border-color:var(--dupBd);color:#fff}
+.seg button[data-m=have][aria-pressed=true]{background:var(--haveBd);border-color:var(--haveBd);color:#fff}
+.btn.pri{background:var(--granchio);border-color:var(--granchio);color:#fff}
+.btn.gold{background:var(--goldbg);border-color:var(--goldbg);color:#1d1f24}
+.btn.sm{min-height:38px;padding:5px 12px;font-size:14px}
+.btn:disabled{opacity:.45;cursor:default}
+.hero .btn{border-color:var(--dark)}
+
+.block{margin-top:22px;scroll-margin-top:90px}
+@media(min-width:900px){.tools{position:sticky;top:63px}.block{scroll-margin-top:220px}}
+.bh{display:flex;align-items:center;gap:12px;padding:10px 14px;border-radius:14px;background:var(--c);color:#fff;margin-bottom:10px}
+.bh img{width:44px;height:44px;border-radius:50%;object-fit:cover;border:2px solid #fff8}
+.bh h3{font-size:20px;flex:1}
+.bh span{font-weight:800}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(50px,1fr));gap:6px}
+.cell{position:relative;aspect-ratio:3/4;border-radius:8px;border:2px dashed var(--line);background:var(--card);color:var(--mute);font-weight:800;font-size:15px;padding:0}
+.cell.have{border:2px solid var(--haveBd);background:var(--haveBg);color:var(--ink)}
+.cell.dup{border:2px solid var(--dupBd);background:var(--dupBg);color:var(--ink)}
+.cell.hit{outline:3px solid var(--goldbg);outline-offset:2px}
+.cell sup{position:absolute;top:-7px;right:-7px;background:var(--dupBd);color:#fff;border-radius:99px;font-size:12px;min-width:22px;height:22px;line-height:22px}
+.cell[hidden]{display:none}
+.legend{display:flex;gap:16px;flex-wrap:wrap;font-size:14px;color:var(--mute)}
+.legend i{display:inline-block;width:14px;height:18px;border-radius:4px;vertical-align:-3px;margin-right:6px}
+
+.toast{position:fixed;left:50%;bottom:20px;transform:translateX(-50%);background:var(--dark);color:#fff;padding:8px 8px 8px 18px;border-radius:12px;font-weight:700;opacity:0;transition:opacity .2s;pointer-events:none;z-index:20;max-width:92vw;display:flex;gap:12px;align-items:center;min-height:48px}
+.toast.on{opacity:1;pointer-events:auto}
+.toast button{background:var(--goldbg);border:0;border-radius:8px;padding:6px 12px;font-weight:800;min-height:36px}
+.toast button[hidden]{display:none}
+
+.match{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:14px;align-items:center}
+.match + .match{margin-top:10px}
+.av{width:56px;height:56px;border-radius:50%;object-fit:cover;border:3px solid var(--c)}
+.nums{display:flex;flex-wrap:wrap;gap:4px;margin-top:4px}
+.nums span{font-size:13px;font-weight:800;border-radius:6px;padding:1px 7px;background:var(--line)}
+.nums.give span{background:var(--dupBg)}.nums.get span{background:var(--haveBg)}
+.tag{display:inline-block;font-size:13px;font-weight:800;border-radius:99px;padding:2px 10px;color:#fff}
+.soc{display:inline-flex;align-items:center;gap:5px;font-size:13px;font-weight:800;border-radius:99px;padding:2px 10px;border:1.5px solid var(--line);color:var(--ink);text-decoration:none}
+.soc svg{width:14px;height:14px}
+@media(max-width:600px){.match{grid-template-columns:auto minmax(0,1fr)}.match .act{grid-column:1/-1}}
+.fbar{display:flex;gap:10px;flex-wrap:wrap;align-items:center;justify-content:space-between;margin-bottom:14px}
+
+dialog{border:0;border-radius:18px;padding:0;max-width:560px;width:calc(100% - 24px);background:var(--card);color:var(--ink)}
+dialog::backdrop{background:#0008}
+dialog .in{padding:20px}
+.two{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+@media(max-width:820px){.two{grid-template-columns:minmax(0,1fr)}}
+.chk{display:flex;flex-wrap:wrap;gap:6px}
+.chk label{display:flex;align-items:center;gap:4px;border:1px solid var(--line);border-radius:8px;padding:4px 8px;font-weight:800;min-height:36px}
+.priv li{margin-bottom:8px}
+.steps{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px;margin-bottom:16px}
+.steps div{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:14px;border-top:6px solid var(--c)}
+.steps b{font-family:"Alfa Slab One";font-weight:400;font-size:18px;display:block;margin-bottom:4px}
+@media(max-width:820px){.steps{grid-template-columns:repeat(2,minmax(0,1fr))}}
+footer{background:var(--dark);color:#cfc8b8;padding:22px 0;font-size:14px}
+footer a{color:#e8c98f}
+@media(prefers-reduced-motion:reduce){.toast{transition:none}html{scroll-behavior:auto}}
+</style>
+</head>
+<body>
+<header class="hero">
+ <div class="wrap">
+  <div class="txt">
+   <h1>Bagni's <em>Legend</em></h1>
+   <div>
+    <div class="orn"><i></i></div>
+    <p class="sub">La Sfida delle Contee · Scambio figurine</p>
+   </div>
+   <p class="lead">Segna le figurine che hai, i doppioni e quelle che ti mancano usando solo il numero. Il sito trova chi ha quello che cerchi e vuole quello che ti avanza.</p>
+   <div class="cta"><button class="btn gold" data-go="album">Segna le tue figurine</button><button class="btn" data-go="scambi">Trova scambi</button></div>
+  </div>
+  <img class="shield" src="scudo.webp" alt="Scudo dei Bagni's Games con vipera, alce, trota e granchio">
+ </div>
+</header>
+<nav><div class="wrap" id="tabs">
+ <button data-v="album" aria-current="true">Il mio album</button>
+ <button data-v="scambi">Scambi possibili <span class="n" id="nMatch">0</span></button>
+ <button data-v="proposte">Le mie proposte <span class="n" id="nProp">0</span></button>
+ <button data-v="info">Come funziona</button>
+</div></nav>
+
+<main class="wrap">
+<section id="album">
+ <div class="contee" id="contee"></div>
+ <div class="tot" id="tot"></div>
+
+ <details class="cardd" id="profD">
+  <summary>Il tuo profilo: <span id="profSum"></span></summary>
+  <div class="in">
+   <div class="prof">
+    <label class="f">Soprannome<input type="text" id="nick" maxlength="20" placeholder="es. Falco Veloce"></label>
+    <label class="f">La tua contea<select id="contea"></select></label>
+    <label class="f">Profilo social (facoltativo)<select id="soc"><option value="">Nessuno</option><option value="ig">Instagram</option><option value="fb">Facebook</option></select></label>
+    <label class="f">Nome utente social<input type="text" id="socH" maxlength="40" placeholder="il tuo nome utente"></label>
+   </div>
+   <label class="row" style="gap:8px;margin-top:12px;font-weight:700"><input type="checkbox" id="socPub" style="width:22px;height:22px">Mostra il mio profilo social agli altri collezionisti</label>
+   <p class="note" id="socNote"></p>
+   <div class="row" style="margin-top:8px">
+    <button class="btn sm" id="copyMiss">Copia lista mancanti</button>
+    <button class="btn sm" id="copyDup">Copia lista doppioni</button>
+    <button class="btn sm" id="reset">Ricomincia da album vuoto</button>
+   </div>
+   <p class="note">Le liste copiate si possono incollare su WhatsApp o nei gruppi, già compattate (es. 12, 40-45).</p>
+  </div>
+ </details>
+
+ <div class="tools">
+  <div class="row" style="justify-content:space-between">
+   <div class="row" style="gap:8px"><span class="muted" style="font-weight:800">Tocca per segnare:</span>
+    <div class="seg" id="modes">
+     <button data-m="have">Ce l'ho</button>
+     <button data-m="dup">Doppione +1</button>
+     <button data-m="undup">Doppione −1</button>
+     <button data-m="miss">Mi manca</button>
+    </div>
+   </div>
+   <form class="row" id="quick" style="gap:6px">
+    <input type="text" id="qn" placeholder="Più numeri: 3, 17, 40-45" aria-label="Inserimento rapido numeri" style="width:220px">
+    <button class="btn sm gold">Applica</button>
+   </form>
+  </div>
+  <div class="row" style="justify-content:space-between">
+   <div class="seg" id="filt">
+    <button data-f="all" aria-pressed="true" class="btn sm">Tutte</button>
+    <button data-f="miss" aria-pressed="false" class="btn sm">Solo mancanti</button>
+    <button data-f="dup" aria-pressed="false" class="btn sm">Solo doppioni</button>
+   </div>
+   <form class="row" id="jump" style="gap:6px"><input type="number" id="jn" min="1" max="581" placeholder="Vai al n°" aria-label="Vai al numero" style="width:120px"><button class="btn sm">Vai</button></form>
+  </div>
+ </div>
+ <div class="legend" style="margin-top:10px"><span><i style="border:2px dashed var(--line)"></i>Mi manca</span><span><i style="background:var(--haveBg);border:2px solid var(--haveBd)"></i>Ce l'ho</span><span><i style="background:var(--dupBg);border:2px solid var(--dupBd)"></i>Doppione (il numerino dice quanti)</span></div>
+ <div id="blocks"></div>
+</section>
+
+<section id="scambi" hidden>
+ <div class="fbar">
+  <h2 style="font-size:32px">Con chi puoi scambiare</h2>
+  <label class="row" style="gap:6px;font-weight:800">Mostra <select id="fCont" style="width:auto"><option value="">tutte le contee</option></select></label>
+ </div>
+ <p class="muted" style="margin-top:0">Rosa = tuoi doppioni che a loro mancano. Azzurro = loro doppioni che mancano a te. In cima chi ti fa fare più scambi alla pari.</p>
+ <div id="matches"></div>
+ <p class="note">I collezionisti in questa pagina sono esempi generati per provare il prototipo.</p>
+</section>
+
+<section id="proposte" hidden>
+ <h2 style="font-size:32px;margin-bottom:14px">Le mie proposte</h2>
+ <div id="props"></div>
+</section>
+
+<section id="info" hidden>
+ <div class="steps">
+  <div style="--c:var(--alce)"><b>1. Segna</b>Per ogni numero: ce l'hai, è doppio o ti manca. Puoi scriverne tanti insieme.</div>
+  <div style="--c:var(--granchio)"><b>2. Trova</b>Il sito incrocia i tuoi doppioni con le mancanti degli altri, e viceversa.</div>
+  <div style="--c:var(--trota)"><b>3. Proponi</b>Scegli cosa dai, cosa ricevi e un punto d'incontro pubblico.</div>
+  <div style="--c:var(--vipera)"><b>4. Scambia</b>Quando l'altro accetta vi vedete, poi segni lo scambio e l'album si aggiorna.</div>
+ </div>
+ <div class="card">
+  <h2 style="font-size:26px;margin-bottom:10px">La tua privacy</h2>
+  <ul class="priv">
+   <li>Agli altri si mostrano solo <b>soprannome, contea e numeri</b> delle figurine. Nessuna foto delle figurine né delle persone.</li>
+   <li>Puoi collegare <b>Instagram o Facebook</b> solo se vuoi, e diventa visibile solo se dai il permesso. Puoi toglierlo quando vuoi.</li>
+   <li>Nessun numero di telefono, email o indirizzo è mai mostrato agli altri.</li>
+   <li>Ci si mette d'accordo con le proposte dentro il sito, senza chat libera.</li>
+   <li>Gli incontri avvengono solo nei <b>punti di scambio pubblici</b> decisi dall'associazione.</li>
+   <li>Per i ragazzi sotto i 14 anni il profilo lo crea un genitore (da definire con l'associazione).</li>
+  </ul>
+ </div>
+</section>
+</main>
+<footer><div class="wrap row" style="justify-content:space-between">
+ <span>Prototipo per l'album Bagni's Legend dei Bagni's Games 2026. I dati restano nel tuo browser e gli altri collezionisti sono esempi.</span>
+ <span class="row"><a href="https://www.instagram.com/bagnisgames/">Instagram</a><a href="https://www.facebook.com/people/Bagnis-Games-La-Sfida-Delle-Contee/61576965716946/">Facebook</a></span>
+</div></footer>
+
+<dialog id="dlg"><form class="in" id="pform" method="dialog"></form></dialog>
+<div class="toast" id="toast" role="status"><span id="tmsg"></span><button id="tundo" hidden>Annulla</button></div>
+
+<script>
+{
+const TOT=581;
+const CONTEE=[{n:"Contea dell'Alce",s:"Alce",c:"#2c5f8a",img:"alce.jpg"},{n:"Contea del Granchio",s:"Granchio",c:"#c8455a",img:"granchio.jpg"},{n:"Contea della Trota",s:"Trota",c:"#c08a1e",img:"trota.jpg"},{n:"Contea della Vipera",s:"Vipera",c:"#3e6b3f",img:"vipera.jpg"}];
+const SEZ=[{n:"Contea dell'Alce",a:1,z:150,k:0},{n:"Contea del Granchio",a:151,z:283,k:1},{n:"Contea della Trota",a:284,z:431,k:2},{n:"Contea della Vipera",a:432,z:565,k:3},{n:"Sponsor",a:566,z:581,k:-1}];
+const PUNTI=["Stand Bagni's Games in piazza (sabato 10-12)","Biblioteca comunale (orari di apertura)","Edicola del centro","Festa finale dei Giochi"];
+const KEY="bg-scambio-v2";
+const $=s=>document.querySelector(s);
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+function rng(seed){return()=>{seed=(seed*16807)%2147483647;return(seed-1)/2147483646}}
+
+// stato
+let S={nick:"",contea:0,have:{},dup:{},props:[],mode:"have",soc:{t:"",h:"",pub:false}};
+try{const raw=localStorage.getItem(KEY);if(raw)S=Object.assign(S,JSON.parse(raw))}catch(e){}
+if(!S.seeded){let r=rng(7);for(let i=1;i<=TOT;i++){const x=r();if(x<.55)S.have[i]=1;else if(x<.72){S.have[i]=1;S.dup[i]=1+Math.floor(r()*3)}}S.seeded=1}
+const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}};
+
+// collezionisti di esempio
+const NOMI=["Falco Veloce","Volpe Rossa","Lupo del Serchio","Gatto Nero","Aquila Reale","Riccio Furbo","Tasso Saggio","Cervo Agile","Gufo Notturno","Orso Bruno","Lince Grigia","Scoiattolo","Cinghiale","Airone Bianco"];
+const OTHERS=NOMI.map((n,k)=>{const r=rng(100+k*31);const have={},dup={};const p=.35+r()*.45;
+ for(let i=1;i<=TOT;i++){const x=r();if(x<p){have[i]=1;if(r()<.3)dup[i]=1+Math.floor(r()*2)}}
+ const soc=k%3===0?{t:k%2?"fb":"ig",h:n.toLowerCase().replace(/ /g,"_")+"_bg"}:null;
+ return{id:"u"+k,nick:n,contea:k%4,have,dup,soc}});
+const ICO={ig:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="18" height="18" rx="5"/><circle cx="12" cy="12" r="4"/><circle cx="17.5" cy="6.5" r="1" fill="currentColor"/></svg>',fb:'<svg viewBox="0 0 24 24" fill="currentColor"><path d="M14 8h3V4h-3c-2.8 0-4 1.8-4 4.5V11H7v4h3v6h4v-6h3l1-4h-4V8.6c0-.4.3-.6.6-.6z"/></svg>'};
+const socUrl=s=>s.t==="ig"?"https://www.instagram.com/"+encodeURIComponent(s.h)+"/":"https://www.facebook.com/"+encodeURIComponent(s.h);
+const socChip=s=>s?`<a class="soc" href="${socUrl(s)}" target="_blank" rel="noopener">${ICO[s.t]}@${esc(s.h)}</a>`:"";
+
+const owned=i=>!!(S.have[i]||S.dup[i]);
+const myMiss=()=>{const a=[];for(let i=1;i<=TOT;i++)if(!owned(i))a.push(i);return a};
+const myDups=()=>Object.keys(S.dup).map(Number).filter(i=>S.dup[i]>0).sort((a,b)=>a-b);
+const reserved=()=>{const m={};S.props.filter(p=>p.st==="in attesa"||p.st==="accettata").forEach(p=>p.give.forEach(n=>m[n]=(m[n]||0)+1));return m};
+const compact=a=>{const o=[];for(let i=0;i<a.length;i++){let j=i;while(j+1<a.length&&a[j+1]===a[j]+1)j++;o.push(j>i+1?a[i]+"-"+a[j]:j===i+1?a[i]+", "+a[j]:a[i]);i=j}return o.join(", ")};
+function parseNums(t){const out=new Set();t.split(/[\s,;]+/).forEach(p=>{const m=p.match(/^(\d+)(?:-(\d+))?$/);if(!m)return;let a=+m[1],b=m[2]?+m[2]:a;if(a>b)[a,b]=[b,a];for(let i=Math.max(1,a);i<=b&&i<=TOT;i++)out.add(i)});return[...out]}
+
+// undo
+let undo=null;
+const snap=nums=>nums.map(i=>[i,S.have[i],S.dup[i]]);
+const restore=sn=>sn.forEach(([i,h,d])=>{if(h)S.have[i]=h;else delete S.have[i];if(d)S.dup[i]=d;else delete S.dup[i]});
+function apply(i,m){
+ if(m==="have"){S.have[i]=1}
+ else if(m==="dup"){S.have[i]=1;S.dup[i]=(S.dup[i]||0)+1}
+ else if(m==="undup"){if(S.dup[i]>1)S.dup[i]--;else delete S.dup[i]}
+ else if(m==="miss"){delete S.have[i];delete S.dup[i]}
+}
+function toast(t,u){$("#tmsg").textContent=t;undo=u||null;$("#tundo").hidden=!u;const e=$("#toast");e.classList.add("on");clearTimeout(toast.t);toast.t=setTimeout(()=>e.classList.remove("on"),u?5000:2400)}
+$("#tundo").onclick=()=>{if(!undo)return;restore(undo.sn);save();undo.sn.forEach(([i])=>renderCell(i));renderStats();undo=null;$("#toast").classList.remove("on")};
+
+// album
+let filt="all";
+const cellCls=i=>S.dup[i]?"dup":owned(i)?"have":"";
+const cellLbl=i=>`Figurina ${i}${S.dup[i]?`, ${S.dup[i]} doppioni`:owned(i)?", ce l'ho":", mi manca"}`;
+const visible=i=>filt==="all"||(filt==="miss"&&!owned(i))||(filt==="dup"&&S.dup[i]>0);
+function renderAlbum(){
+ $("#blocks").innerHTML=SEZ.map(sz=>{
+  const c=sz.k<0?"#7a5a2a":CONTEE[sz.k].c,img=sz.k<0?"":`<img src="${CONTEE[sz.k].img}" alt="">`;
+  let cells="";for(let i=sz.a;i<=sz.z;i++){const d=S.dup[i]||0;cells+=`<button class="cell ${cellCls(i)}" data-i="${i}" aria-label="${cellLbl(i)}"${visible(i)?"":" hidden"}>${i}${d?`<sup>${d}</sup>`:""}</button>`}
+  return `<div class="block" id="b${sz.a}" style="--c:${c}"><div class="bh">${img}<h3>${sz.n}</h3><span>${sz.a}–${sz.z} · <span id="sz${sz.a}"></span>/${sz.z-sz.a+1}</span></div><div class="grid">${cells}</div></div>`}).join("");
+ renderStats();
+}
+function renderCell(i){const el=document.querySelector(`.cell[data-i="${i}"]`);if(!el)return;const d=S.dup[i]||0;
+ el.className="cell "+cellCls(i);el.innerHTML=i+(d?`<sup>${d}</sup>`:"");el.setAttribute("aria-label",cellLbl(i));el.hidden=!visible(i)}
+function secCount(sz){let g=0;for(let i=sz.a;i<=sz.z;i++)if(owned(i))g++;return g}
+function renderStats(){
+ SEZ.forEach(sz=>{const e=document.getElementById("sz"+sz.a);if(e)e.textContent=secCount(sz)});
+ $("#contee").innerHTML=SEZ.filter(s=>s.k>=0).map(sz=>{const C=CONTEE[sz.k],g=secCount(sz),n=sz.z-sz.a+1,p=Math.round(g/n*100);
+  return `<button class="ct" data-j="${sz.a}" style="--c:${C.c}"><img src="${C.img}" alt=""><span><b>${C.s}</b><span class="pc">${p}%</span> <span class="muted">${g}/${n}</span><div class="bar"><i style="width:${p}%"></i></div></span></button>`}).join("");
+ const own=TOT-myMiss().length,dups=myDups().reduce((s,i)=>s+S.dup[i],0);
+ $("#tot").innerHTML=`<div><b>${Math.round(own/TOT*100)}%</b><span>album completo · ${own} su ${TOT}</span></div><div><b>${TOT-own}</b><span>figurine che ti mancano</span></div><div><b>${dups}</b><span>doppioni da scambiare</span></div>`;
+ $("#nMatch").textContent=computeMatches().filter(m=>m.n>0).length;
+ $("#nProp").textContent=S.props.filter(p=>p.st==="accettata"||p.st==="in attesa").length;
+ const s=S.soc;$("#profSum").textContent=(S.nick||"senza soprannome")+" · "+CONTEE[S.contea].n+(s.t&&s.pub&&s.h?" · @"+s.h:"");
+}
+
+// match
+function computeMatches(){
+ const miss=new Set(myMiss()),res=reserved();
+ const mine=myDups().filter(i=>S.dup[i]-(res[i]||0)>0);
+ return OTHERS.map(o=>{
+  const give=mine.filter(i=>!o.have[i]&&!o.dup[i]);
+  const get=Object.keys(o.dup).map(Number).filter(i=>miss.has(i)).sort((a,b)=>a-b);
+  return{o,give,get,n:Math.min(give.length,get.length)}
+ }).sort((a,b)=>b.n-a.n||(b.give.length+b.get.length)-(a.give.length+a.get.length));
+}
+const av=o=>`<img class="av" style="--c:${CONTEE[o.contea].c}" src="${CONTEE[o.contea].img}" alt="">`;
+const tag=c=>`<span class="tag" style="background:${CONTEE[c].c}">${CONTEE[c].s}</span>`;
+const nums=(a,cls,max=24)=>`<div class="nums ${cls}">${a.slice(0,max).map(n=>`<span>${n}</span>`).join("")}${a.length>max?`<span>+${a.length-max}</span>`:""}</div>`;
+function renderMatches(){
+ const f=$("#fCont").value;
+ const list=computeMatches().filter(m=>(f===""||m.o.contea==+f)&&(m.give.length||m.get.length));
+ $("#matches").innerHTML=list.length?list.map(m=>`<div class="card match">${av(m.o)}
+  <div><div class="row"><b>${esc(m.o.nick)}</b>${tag(m.o.contea)}${socChip(m.o.soc)}<span class="muted">${m.n} scambi alla pari possibili</span></div>
+  <div class="muted" style="margin-top:6px">Tu dai (${m.give.length}):</div>${m.give.length?nums(m.give,"give"):`<div class="muted">nessuno dei tuoi doppioni gli manca</div>`}
+  <div class="muted" style="margin-top:6px">Tu ricevi (${m.get.length}):</div>${m.get.length?nums(m.get,"get"):`<div class="muted">non ha doppioni che ti mancano</div>`}</div>
+  <div class="act"><button class="btn pri" data-p="${m.o.id}" ${m.n?"":"disabled"}>Proponi scambio</button></div></div>`).join("")
+  :`<div class="card">Nessuno scambio possibile per ora. Aggiungi i tuoi doppioni nell'album.</div>`;
+}
+
+// proposta
+function openProp(id){
+ const m=computeMatches().find(x=>x.o.id===id);if(!m)return;const k=m.n;
+ const chk=(a,name)=>`<div class="chk">${a.map((n,j)=>`<label><input type="checkbox" name="${name}" value="${n}" ${j<k?"checked":""}>${n}</label>`).join("")}</div>`;
+ $("#pform").innerHTML=`<div class="row">${av(m.o)}<h2 style="font-size:24px">Proposta a ${esc(m.o.nick)}</h2></div><p class="muted">Abbiamo già scelto ${k} contro ${k}. Puoi cambiare la selezione.</p>
+ <b>Tu dai</b>${chk(m.give,"g")}<div style="height:10px"></div><b>Tu ricevi</b>${chk(m.get,"r")}
+ <div style="height:12px"></div><label class="f">Dove vi incontrate<select name="pt">${PUNTI.map(p=>`<option>${esc(p)}</option>`).join("")}</select></label>
+ <p class="note">Punti d'incontro di esempio: la lista vera la decide l'associazione.</p>
+ <div class="row" style="justify-content:flex-end;margin-top:12px"><button class="btn" type="button" id="pcancel">Annulla</button><button class="btn pri">Invia proposta</button></div>`;
+ $("#pcancel").onclick=()=>$("#dlg").close();
+ $("#pform").onsubmit=e=>{e.preventDefault();const fd=new FormData($("#pform"));
+  const give=fd.getAll("g").map(Number),get=fd.getAll("r").map(Number);
+  if(!give.length||!get.length){toast("Scegli almeno una figurina da dare e una da ricevere");return}
+  const p={id:Date.now(),to:id,give,get,pt:fd.get("pt"),st:"in attesa"};S.props.unshift(p);save();$("#dlg").close();
+  toast("Proposta inviata a "+m.o.nick);renderStats();renderMatches();
+  setTimeout(()=>{const q=S.props.find(x=>x.id===p.id);if(!q||q.st!=="in attesa")return;q.st=give.length>=get.length?"accettata":"rifiutata";save();renderStats();if(cur==="proposte")renderProps();toast(m.o.nick+(q.st==="accettata"?" ha accettato!":" ha rifiutato"))},4000);
+ };
+ $("#dlg").showModal();
+}
+const stCol={"in attesa":"#7a7468","accettata":"#3e6b3f","rifiutata":"#c8455a","fatto":"#2c5f8a"};
+function renderProps(){
+ $("#props").innerHTML=S.props.length?S.props.map(p=>{const o=OTHERS.find(x=>x.id===p.to);return`<div class="card match">${av(o)}
+  <div><div class="row"><b>${esc(o.nick)}</b>${socChip(o.soc)}<span class="tag" style="background:${stCol[p.st]}">${p.st==="fatto"?"scambio fatto":p.st}</span></div>
+  <div class="muted" style="margin-top:4px">Ritrovo: ${esc(p.pt)}</div>
+  <div class="muted" style="margin-top:6px">Dai:</div>${nums(p.give,"give")}<div class="muted" style="margin-top:6px">Ricevi:</div>${nums(p.get,"get")}</div>
+  <div class="act">${p.st==="accettata"?`<button class="btn gold" data-done="${p.id}">Scambio fatto</button>`:p.st==="in attesa"?`<button class="btn" data-del="${p.id}">Ritira</button>`:""}</div></div>`}).join("")
+  :`<div class="card">Non hai ancora fatto proposte. Vai su <b>Scambi possibili</b>.</div>`;
+}
+
+// navigazione
+let cur="album";const VIEWS=["album","scambi","proposte","info"];
+function show(v,scroll){cur=v;document.querySelectorAll("main>section").forEach(s=>s.hidden=s.id!==v);
+ document.querySelectorAll("#tabs button").forEach(b=>b.setAttribute("aria-current",b.dataset.v===v));
+ if(v==="scambi")renderMatches();if(v==="proposte")renderProps();
+ if(location.hash.slice(1)!==v)history.replaceState(null,"","#"+v);
+ if(scroll)$("nav").scrollIntoView({behavior:"smooth"})}
+$("#tabs").onclick=e=>{const b=e.target.closest("button");if(b)show(b.dataset.v,$("nav").getBoundingClientRect().top>1)};
+document.querySelectorAll("[data-go]").forEach(b=>b.onclick=()=>show(b.dataset.go,true));
+addEventListener("hashchange",()=>{const v=location.hash.slice(1);if(VIEWS.includes(v))show(v)});
+
+// strumenti album
+const setMode=m=>{S.mode=m;save();document.querySelectorAll("#modes button").forEach(x=>x.setAttribute("aria-pressed",x.dataset.m===m))};
+$("#modes").onclick=e=>{const b=e.target.closest("button");if(b)setMode(b.dataset.m)};setMode(S.mode);
+$("#filt").onclick=e=>{const b=e.target.closest("button");if(!b)return;filt=b.dataset.f;
+ document.querySelectorAll("#filt button").forEach(x=>x.setAttribute("aria-pressed",x===b));
+ document.querySelectorAll(".cell").forEach(c=>c.hidden=!visible(+c.dataset.i))};
+const modeTxt={have:"segnata come ce l'ho",dup:"doppione aggiunto",undup:"doppione tolto",miss:"segnata come mancante"};
+$("#blocks").onclick=e=>{const c=e.target.closest(".cell");if(!c)return;const i=+c.dataset.i;const sn=snap([i]);apply(i,S.mode);save();renderCell(i);renderStats();toast(`N° ${i}: ${modeTxt[S.mode]}`,{sn})};
+$("#quick").onsubmit=e=>{e.preventDefault();const a=parseNums($("#qn").value);if(!a.length){toast("Scrivi dei numeri da 1 a "+TOT);return}
+ const sn=snap(a);a.forEach(i=>apply(i,S.mode));save();a.forEach(renderCell);renderStats();$("#qn").value="";toast(a.length+" figurine aggiornate",{sn})};
+const jumpTo=i=>{const el=document.querySelector(`.cell[data-i="${i}"]`);if(!el)return;
+ if(el.hidden){filt="all";document.querySelector('#filt [data-f=all]').click()}
+ el.scrollIntoView({behavior:"smooth",block:"center"});el.classList.add("hit");el.focus({preventScroll:true});setTimeout(()=>el.classList.remove("hit"),1800)};
+$("#jump").onsubmit=e=>{e.preventDefault();const i=+$("#jn").value;if(i>=1&&i<=TOT)jumpTo(i);else toast("Numero da 1 a "+TOT)};
+const goTo=el=>{const t=$(".tools"),sticky=getComputedStyle(t).position==="sticky";
+ const off=$("nav").offsetHeight+(sticky?t.offsetHeight:0)+12;
+ scrollTo({top:el.getBoundingClientRect().top+scrollY-off,behavior:matchMedia("(prefers-reduced-motion: reduce)").matches?"auto":"smooth"})};
+$("#contee").onclick=e=>{const b=e.target.closest("[data-j]");if(b)goTo(document.getElementById("b"+b.dataset.j))};
+
+// profilo
+$("#contea").innerHTML=CONTEE.map((c,i)=>`<option value="${i}">${c.n}</option>`).join("");
+$("#fCont").innerHTML+=CONTEE.map((c,i)=>`<option value="${i}">${c.n}</option>`).join("");
+$("#contea").value=S.contea;$("#nick").value=S.nick;
+$("#contea").onchange=e=>{S.contea=+e.target.value;save();renderStats()};
+$("#nick").oninput=e=>{S.nick=e.target.value;save();renderStats()};
+S.soc=S.soc||{t:"",h:"",pub:false};
+$("#soc").value=S.soc.t;$("#socH").value=S.soc.h;$("#socPub").checked=S.soc.pub;
+const socUpd=()=>{S.soc={t:$("#soc").value,h:$("#socH").value.trim().replace(/^@/,""),pub:$("#socPub").checked};save();
+ const on=!!S.soc.t;$("#socH").disabled=!on;$("#socPub").disabled=!on;
+ $("#socNote").textContent=on&&S.soc.pub&&S.soc.h?"Gli altri vedranno @"+S.soc.h+" accanto al tuo soprannome.":"Il tuo profilo social resta nascosto finché non spunti la casella.";renderStats()};
+["#soc","#socH","#socPub"].forEach(q=>$(q).addEventListener("input",socUpd));
+const copy=async(t,ok)=>{try{await navigator.clipboard.writeText(t);toast(ok)}catch(e){toast("Copia non riuscita su questo dispositivo")}};
+$("#copyMiss").onclick=()=>copy("Bagni's Legend – mi mancano: "+compact(myMiss()),"Lista mancanti copiata");
+$("#copyDup").onclick=()=>copy("Bagni's Legend – doppioni: "+compact(myDups()),"Lista doppioni copiata");
+$("#reset").onclick=()=>{const all=[];for(let i=1;i<=TOT;i++)all.push(i);const sn=snap(all);S.have={};S.dup={};save();renderAlbum();toast("Album svuotato",{sn})};
+
+$("#fCont").onchange=renderMatches;
+$("#matches").onclick=e=>{const b=e.target.closest("[data-p]");if(b)openProp(b.dataset.p)};
+$("#props").onclick=e=>{
+ const d=e.target.closest("[data-done]"),r=e.target.closest("[data-del]");
+ if(d){const p=S.props.find(x=>x.id==d.dataset.done);p.give.forEach(n=>apply(n,"undup"));p.get.forEach(n=>apply(n,"have"));p.st="fatto";
+  save();renderAlbum();renderProps();toast("Album aggiornato: +"+p.get.length+" figurine")}
+ if(r){S.props=S.props.filter(x=>x.id!=r.dataset.del);save();renderProps();renderStats()}
+};
+
+save();renderAlbum();socUpd();
+const h0=location.hash.slice(1);if(VIEWS.includes(h0)&&h0!=="album")show(h0);
+}
+</script>
+</body>
+</html>
