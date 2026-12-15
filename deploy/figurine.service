@@ -1,0 +1,45 @@
+[Unit]
+Description=Bagni's Legend - scambio figurine (FastAPI)
+After=network.target
+
+[Service]
+Type=simple
+User=figurine
+Group=figurine
+WorkingDirectory=/opt/figurine/app
+EnvironmentFile=/opt/figurine/.env
+ExecStart=/opt/figurine/venv/bin/uvicorn --app-dir server app:app \
+    --host 127.0.0.1 --port 8090 --workers 1 \
+    --proxy-headers --forwarded-allow-ips 127.0.0.1 --no-server-header
+Restart=on-failure
+RestartSec=5s
+
+MemoryMax=256M
+CPUQuota=25%
+LimitNOFILE=2048
+
+# Isolato dal bot: non vede /home (dove vivono alphabot e la dashboard)
+NoNewPrivileges=true
+PrivateTmp=true
+PrivateDevices=true
+ProtectSystem=strict
+ProtectHome=true
+ReadWritePaths=/var/lib/figurine
+ProtectKernelTunables=true
+ProtectKernelModules=true
+ProtectKernelLogs=true
+ProtectControlGroups=true
+ProtectClock=true
+ProtectHostname=true
+RestrictNamespaces=true
+RestrictSUIDSGID=true
+RestrictRealtime=true
+LockPersonality=true
+RemoveIPC=true
+CapabilityBoundingSet=
+RestrictAddressFamilies=AF_INET AF_INET6 AF_UNIX
+SystemCallFilter=@system-service
+SystemCallArchitectures=native
+
+[Install]
+WantedBy=multi-user.target

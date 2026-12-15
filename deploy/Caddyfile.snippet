@@ -1,0 +1,8 @@
+# Da aggiungere in fondo a /etc/caddy/Caddyfile (sostituisci il nome se diverso)
+bagnislegend.duckdns.org {
+	encode gzip
+	reverse_proxy 127.0.0.1:8090 {
+		header_up X-Real-IP {remote_host}
+	}
+	header Strict-Transport-Security "max-age=31536000"
+}

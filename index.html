@@ -5,6 +5,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Bagni's Legend – Scambio figurine</title>
 <meta name="claude:search" content="Prototipo di sito per scambiare i doppioni dell'album di figurine di un gioco tra quattro contee di paese, con scudo araldico e stemmi animali. Si segnano le figurine che si hanno, i doppioni e le mancanti tramite il solo numero, si vede l'avanzamento per contea e il sito trova i collezionisti con cui fare uno scambio alla pari, proponendo un incontro in un punto pubblico. Ricorda una bacheca di scambio figurine, ma online e senza dati personali.">
+<link rel="icon" href="scudo.webp">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Alfa+Slab+One&family=Nunito:wght@400;600;800&display=swap" rel="stylesheet">
 <style>
@@ -49,6 +50,9 @@ section[hidden]{display:none}
 .row{display:flex;gap:10px;flex-wrap:wrap;align-items:center}
 .muted{color:var(--mute);font-size:14px}
 .note{font-size:13px;color:var(--mute);margin-top:8px}
+.err{color:var(--granchio);font-weight:800;min-height:1em}
+input[type=password]{border:2px solid var(--line);background:var(--bg);color:var(--ink);border-radius:12px;padding:9px 12px;min-height:44px;width:100%}
+.sec-h{font-family:"Alfa Slab One";font-size:22px;margin:18px 0 10px}
 
 /* contee */
 .contee{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px;margin-bottom:16px}
@@ -156,6 +160,26 @@ footer a{color:#e8c98f}
 </div></nav>
 
 <main class="wrap">
+<section id="auth" hidden>
+ <div class="two">
+  <form class="card" id="fLogin">
+   <h2 style="font-size:26px;margin-bottom:12px">Entra</h2>
+   <label class="f">Soprannome<input type="text" name="nick" autocomplete="username" required minlength="3" maxlength="20"></label>
+   <label class="f" style="margin-top:10px">Password<input type="password" name="password" autocomplete="current-password" required minlength="6" maxlength="100"></label>
+   <p class="note err" role="alert"></p>
+   <button class="btn gold">Entra</button>
+  </form>
+  <form class="card" id="fReg">
+   <h2 style="font-size:26px;margin-bottom:12px">Nuovo collezionista</h2>
+   <label class="f">Scegli un soprannome<input type="text" name="nick" autocomplete="username" required minlength="3" maxlength="20" placeholder="non il tuo nome vero"></label>
+   <label class="f" style="margin-top:10px">La tua contea<select name="contea" id="regContea"></select></label>
+   <label class="f" style="margin-top:10px">Password (almeno 6 caratteri)<input type="password" name="password" autocomplete="new-password" required minlength="6" maxlength="100"></label>
+   <p class="note">Non chiediamo email né telefono. Segnati la password: senza, l'associazione può solo reimpostarla a mano.</p>
+   <p class="note err" role="alert"></p>
+   <button class="btn pri">Registrati</button>
+  </form>
+ </div>
+</section>
 <section id="album">
  <div class="contee" id="contee"></div>
  <div class="tot" id="tot"></div>
@@ -175,6 +199,8 @@ footer a{color:#e8c98f}
     <button class="btn sm" id="copyMiss">Copia lista mancanti</button>
     <button class="btn sm" id="copyDup">Copia lista doppioni</button>
     <button class="btn sm" id="reset">Ricomincia da album vuoto</button>
+    <button class="btn sm" id="logout" hidden>Esci</button>
+    <button class="btn sm" id="delAcc" hidden>Cancella il mio profilo</button>
    </div>
    <p class="note">Le liste copiate si possono incollare su WhatsApp o nei gruppi, già compattate (es. 12, 40-45).</p>
   </div>
@@ -215,7 +241,7 @@ footer a{color:#e8c98f}
  </div>
  <p class="muted" style="margin-top:0">Rosa = tuoi doppioni che a loro mancano. Azzurro = loro doppioni che mancano a te. In cima chi ti fa fare più scambi alla pari.</p>
  <div id="matches"></div>
- <p class="note">I collezionisti in questa pagina sono esempi generati per provare il prototipo.</p>
+ <p class="note" id="demoNote">I collezionisti in questa pagina sono esempi generati per provare il prototipo.</p>
 </section>
 
 <section id="proposte" hidden>
@@ -244,198 +270,13 @@ footer a{color:#e8c98f}
 </section>
 </main>
 <footer><div class="wrap row" style="justify-content:space-between">
- <span>Prototipo per l'album Bagni's Legend dei Bagni's Games 2026. I dati restano nel tuo browser e gli altri collezionisti sono esempi.</span>
+ <span id="footNote">Prototipo per l'album Bagni's Legend dei Bagni's Games 2026. I dati restano nel tuo browser e gli altri collezionisti sono esempi.</span>
  <span class="row"><a href="https://www.instagram.com/bagnisgames/">Instagram</a><a href="https://www.facebook.com/people/Bagnis-Games-La-Sfida-Delle-Contee/61576965716946/">Facebook</a></span>
 </div></footer>
 
 <dialog id="dlg"><form class="in" id="pform" method="dialog"></form></dialog>
 <div class="toast" id="toast" role="status"><span id="tmsg"></span><button id="tundo" hidden>Annulla</button></div>
 
-<script>
-{
-const TOT=581;
-const CONTEE=[{n:"Contea dell'Alce",s:"Alce",c:"#2c5f8a",img:"alce.jpg"},{n:"Contea del Granchio",s:"Granchio",c:"#c8455a",img:"granchio.jpg"},{n:"Contea della Trota",s:"Trota",c:"#c08a1e",img:"trota.jpg"},{n:"Contea della Vipera",s:"Vipera",c:"#3e6b3f",img:"vipera.jpg"}];
-const SEZ=[{n:"Contea dell'Alce",a:1,z:150,k:0},{n:"Contea del Granchio",a:151,z:283,k:1},{n:"Contea della Trota",a:284,z:431,k:2},{n:"Contea della Vipera",a:432,z:565,k:3},{n:"Sponsor",a:566,z:581,k:-1}];
-const PUNTI=["Stand Bagni's Games in piazza (sabato 10-12)","Biblioteca comunale (orari di apertura)","Edicola del centro","Festa finale dei Giochi"];
-const KEY="bg-scambio-v2";
-const $=s=>document.querySelector(s);
-const esc=s=>String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
-function rng(seed){return()=>{seed=(seed*16807)%2147483647;return(seed-1)/2147483646}}
-
-// stato
-let S={nick:"",contea:0,have:{},dup:{},props:[],mode:"have",soc:{t:"",h:"",pub:false}};
-try{const raw=localStorage.getItem(KEY);if(raw)S=Object.assign(S,JSON.parse(raw))}catch(e){}
-if(!S.seeded){let r=rng(7);for(let i=1;i<=TOT;i++){const x=r();if(x<.55)S.have[i]=1;else if(x<.72){S.have[i]=1;S.dup[i]=1+Math.floor(r()*3)}}S.seeded=1}
-const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}};
-
-// collezionisti di esempio
-const NOMI=["Falco Veloce","Volpe Rossa","Lupo del Serchio","Gatto Nero","Aquila Reale","Riccio Furbo","Tasso Saggio","Cervo Agile","Gufo Notturno","Orso Bruno","Lince Grigia","Scoiattolo","Cinghiale","Airone Bianco"];
-const OTHERS=NOMI.map((n,k)=>{const r=rng(100+k*31);const have={},dup={};const p=.35+r()*.45;
- for(let i=1;i<=TOT;i++){const x=r();if(x<p){have[i]=1;if(r()<.3)dup[i]=1+Math.floor(r()*2)}}
- const soc=k%3===0?{t:k%2?"fb":"ig",h:n.toLowerCase().replace(/ /g,"_")+"_bg"}:null;
- return{id:"u"+k,nick:n,contea:k%4,have,dup,soc}});
-const ICO={ig:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="18" height="18" rx="5"/><circle cx="12" cy="12" r="4"/><circle cx="17.5" cy="6.5" r="1" fill="currentColor"/></svg>',fb:'<svg viewBox="0 0 24 24" fill="currentColor"><path d="M14 8h3V4h-3c-2.8 0-4 1.8-4 4.5V11H7v4h3v6h4v-6h3l1-4h-4V8.6c0-.4.3-.6.6-.6z"/></svg>'};
-const socUrl=s=>s.t==="ig"?"https://www.instagram.com/"+encodeURIComponent(s.h)+"/":"https://www.facebook.com/"+encodeURIComponent(s.h);
-const socChip=s=>s?`<a class="soc" href="${socUrl(s)}" target="_blank" rel="noopener">${ICO[s.t]}@${esc(s.h)}</a>`:"";
-
-const owned=i=>!!(S.have[i]||S.dup[i]);
-const myMiss=()=>{const a=[];for(let i=1;i<=TOT;i++)if(!owned(i))a.push(i);return a};
-const myDups=()=>Object.keys(S.dup).map(Number).filter(i=>S.dup[i]>0).sort((a,b)=>a-b);
-const reserved=()=>{const m={};S.props.filter(p=>p.st==="in attesa"||p.st==="accettata").forEach(p=>p.give.forEach(n=>m[n]=(m[n]||0)+1));return m};
-const compact=a=>{const o=[];for(let i=0;i<a.length;i++){let j=i;while(j+1<a.length&&a[j+1]===a[j]+1)j++;o.push(j>i+1?a[i]+"-"+a[j]:j===i+1?a[i]+", "+a[j]:a[i]);i=j}return o.join(", ")};
-function parseNums(t){const out=new Set();t.split(/[\s,;]+/).forEach(p=>{const m=p.match(/^(\d+)(?:-(\d+))?$/);if(!m)return;let a=+m[1],b=m[2]?+m[2]:a;if(a>b)[a,b]=[b,a];for(let i=Math.max(1,a);i<=b&&i<=TOT;i++)out.add(i)});return[...out]}
-
-// undo
-let undo=null;
-const snap=nums=>nums.map(i=>[i,S.have[i],S.dup[i]]);
-const restore=sn=>sn.forEach(([i,h,d])=>{if(h)S.have[i]=h;else delete S.have[i];if(d)S.dup[i]=d;else delete S.dup[i]});
-function apply(i,m){
- if(m==="have"){S.have[i]=1}
- else if(m==="dup"){S.have[i]=1;S.dup[i]=(S.dup[i]||0)+1}
- else if(m==="undup"){if(S.dup[i]>1)S.dup[i]--;else delete S.dup[i]}
- else if(m==="miss"){delete S.have[i];delete S.dup[i]}
-}
-function toast(t,u){$("#tmsg").textContent=t;undo=u||null;$("#tundo").hidden=!u;const e=$("#toast");e.classList.add("on");clearTimeout(toast.t);toast.t=setTimeout(()=>e.classList.remove("on"),u?5000:2400)}
-$("#tundo").onclick=()=>{if(!undo)return;restore(undo.sn);save();undo.sn.forEach(([i])=>renderCell(i));renderStats();undo=null;$("#toast").classList.remove("on")};
-
-// album
-let filt="all";
-const cellCls=i=>S.dup[i]?"dup":owned(i)?"have":"";
-const cellLbl=i=>`Figurina ${i}${S.dup[i]?`, ${S.dup[i]} doppioni`:owned(i)?", ce l'ho":", mi manca"}`;
-const visible=i=>filt==="all"||(filt==="miss"&&!owned(i))||(filt==="dup"&&S.dup[i]>0);
-function renderAlbum(){
- $("#blocks").innerHTML=SEZ.map(sz=>{
-  const c=sz.k<0?"#7a5a2a":CONTEE[sz.k].c,img=sz.k<0?"":`<img src="${CONTEE[sz.k].img}" alt="">`;
-  let cells="";for(let i=sz.a;i<=sz.z;i++){const d=S.dup[i]||0;cells+=`<button class="cell ${cellCls(i)}" data-i="${i}" aria-label="${cellLbl(i)}"${visible(i)?"":" hidden"}>${i}${d?`<sup>${d}</sup>`:""}</button>`}
-  return `<div class="block" id="b${sz.a}" style="--c:${c}"><div class="bh">${img}<h3>${sz.n}</h3><span>${sz.a}–${sz.z} · <span id="sz${sz.a}"></span>/${sz.z-sz.a+1}</span></div><div class="grid">${cells}</div></div>`}).join("");
- renderStats();
-}
-function renderCell(i){const el=document.querySelector(`.cell[data-i="${i}"]`);if(!el)return;const d=S.dup[i]||0;
- el.className="cell "+cellCls(i);el.innerHTML=i+(d?`<sup>${d}</sup>`:"");el.setAttribute("aria-label",cellLbl(i));el.hidden=!visible(i)}
-function secCount(sz){let g=0;for(let i=sz.a;i<=sz.z;i++)if(owned(i))g++;return g}
-function renderStats(){
- SEZ.forEach(sz=>{const e=document.getElementById("sz"+sz.a);if(e)e.textContent=secCount(sz)});
- $("#contee").innerHTML=SEZ.filter(s=>s.k>=0).map(sz=>{const C=CONTEE[sz.k],g=secCount(sz),n=sz.z-sz.a+1,p=Math.round(g/n*100);
-  return `<button class="ct" data-j="${sz.a}" style="--c:${C.c}"><img src="${C.img}" alt=""><span><b>${C.s}</b><span class="pc">${p}%</span> <span class="muted">${g}/${n}</span><div class="bar"><i style="width:${p}%"></i></div></span></button>`}).join("");
- const own=TOT-myMiss().length,dups=myDups().reduce((s,i)=>s+S.dup[i],0);
- $("#tot").innerHTML=`<div><b>${Math.round(own/TOT*100)}%</b><span>album completo · ${own} su ${TOT}</span></div><div><b>${TOT-own}</b><span>figurine che ti mancano</span></div><div><b>${dups}</b><span>doppioni da scambiare</span></div>`;
- $("#nMatch").textContent=computeMatches().filter(m=>m.n>0).length;
- $("#nProp").textContent=S.props.filter(p=>p.st==="accettata"||p.st==="in attesa").length;
- const s=S.soc;$("#profSum").textContent=(S.nick||"senza soprannome")+" · "+CONTEE[S.contea].n+(s.t&&s.pub&&s.h?" · @"+s.h:"");
-}
-
-// match
-function computeMatches(){
- const miss=new Set(myMiss()),res=reserved();
- const mine=myDups().filter(i=>S.dup[i]-(res[i]||0)>0);
- return OTHERS.map(o=>{
-  const give=mine.filter(i=>!o.have[i]&&!o.dup[i]);
-  const get=Object.keys(o.dup).map(Number).filter(i=>miss.has(i)).sort((a,b)=>a-b);
-  return{o,give,get,n:Math.min(give.length,get.length)}
- }).sort((a,b)=>b.n-a.n||(b.give.length+b.get.length)-(a.give.length+a.get.length));
-}
-const av=o=>`<img class="av" style="--c:${CONTEE[o.contea].c}" src="${CONTEE[o.contea].img}" alt="">`;
-const tag=c=>`<span class="tag" style="background:${CONTEE[c].c}">${CONTEE[c].s}</span>`;
-const nums=(a,cls,max=24)=>`<div class="nums ${cls}">${a.slice(0,max).map(n=>`<span>${n}</span>`).join("")}${a.length>max?`<span>+${a.length-max}</span>`:""}</div>`;
-function renderMatches(){
- const f=$("#fCont").value;
- const list=computeMatches().filter(m=>(f===""||m.o.contea==+f)&&(m.give.length||m.get.length));
- $("#matches").innerHTML=list.length?list.map(m=>`<div class="card match">${av(m.o)}
-  <div><div class="row"><b>${esc(m.o.nick)}</b>${tag(m.o.contea)}${socChip(m.o.soc)}<span class="muted">${m.n} scambi alla pari possibili</span></div>
-  <div class="muted" style="margin-top:6px">Tu dai (${m.give.length}):</div>${m.give.length?nums(m.give,"give"):`<div class="muted">nessuno dei tuoi doppioni gli manca</div>`}
-  <div class="muted" style="margin-top:6px">Tu ricevi (${m.get.length}):</div>${m.get.length?nums(m.get,"get"):`<div class="muted">non ha doppioni che ti mancano</div>`}</div>
-  <div class="act"><button class="btn pri" data-p="${m.o.id}" ${m.n?"":"disabled"}>Proponi scambio</button></div></div>`).join("")
-  :`<div class="card">Nessuno scambio possibile per ora. Aggiungi i tuoi doppioni nell'album.</div>`;
-}
-
-// proposta
-function openProp(id){
- const m=computeMatches().find(x=>x.o.id===id);if(!m)return;const k=m.n;
- const chk=(a,name)=>`<div class="chk">${a.map((n,j)=>`<label><input type="checkbox" name="${name}" value="${n}" ${j<k?"checked":""}>${n}</label>`).join("")}</div>`;
- $("#pform").innerHTML=`<div class="row">${av(m.o)}<h2 style="font-size:24px">Proposta a ${esc(m.o.nick)}</h2></div><p class="muted">Abbiamo già scelto ${k} contro ${k}. Puoi cambiare la selezione.</p>
- <b>Tu dai</b>${chk(m.give,"g")}<div style="height:10px"></div><b>Tu ricevi</b>${chk(m.get,"r")}
- <div style="height:12px"></div><label class="f">Dove vi incontrate<select name="pt">${PUNTI.map(p=>`<option>${esc(p)}</option>`).join("")}</select></label>
- <p class="note">Punti d'incontro di esempio: la lista vera la decide l'associazione.</p>
- <div class="row" style="justify-content:flex-end;margin-top:12px"><button class="btn" type="button" id="pcancel">Annulla</button><button class="btn pri">Invia proposta</button></div>`;
- $("#pcancel").onclick=()=>$("#dlg").close();
- $("#pform").onsubmit=e=>{e.preventDefault();const fd=new FormData($("#pform"));
-  const give=fd.getAll("g").map(Number),get=fd.getAll("r").map(Number);
-  if(!give.length||!get.length){toast("Scegli almeno una figurina da dare e una da ricevere");return}
-  const p={id:Date.now(),to:id,give,get,pt:fd.get("pt"),st:"in attesa"};S.props.unshift(p);save();$("#dlg").close();
-  toast("Proposta inviata a "+m.o.nick);renderStats();renderMatches();
-  setTimeout(()=>{const q=S.props.find(x=>x.id===p.id);if(!q||q.st!=="in attesa")return;q.st=give.length>=get.length?"accettata":"rifiutata";save();renderStats();if(cur==="proposte")renderProps();toast(m.o.nick+(q.st==="accettata"?" ha accettato!":" ha rifiutato"))},4000);
- };
- $("#dlg").showModal();
-}
-const stCol={"in attesa":"#7a7468","accettata":"#3e6b3f","rifiutata":"#c8455a","fatto":"#2c5f8a"};
-function renderProps(){
- $("#props").innerHTML=S.props.length?S.props.map(p=>{const o=OTHERS.find(x=>x.id===p.to);return`<div class="card match">${av(o)}
-  <div><div class="row"><b>${esc(o.nick)}</b>${socChip(o.soc)}<span class="tag" style="background:${stCol[p.st]}">${p.st==="fatto"?"scambio fatto":p.st}</span></div>
-  <div class="muted" style="margin-top:4px">Ritrovo: ${esc(p.pt)}</div>
-  <div class="muted" style="margin-top:6px">Dai:</div>${nums(p.give,"give")}<div class="muted" style="margin-top:6px">Ricevi:</div>${nums(p.get,"get")}</div>
-  <div class="act">${p.st==="accettata"?`<button class="btn gold" data-done="${p.id}">Scambio fatto</button>`:p.st==="in attesa"?`<button class="btn" data-del="${p.id}">Ritira</button>`:""}</div></div>`}).join("")
-  :`<div class="card">Non hai ancora fatto proposte. Vai su <b>Scambi possibili</b>.</div>`;
-}
-
-// navigazione
-let cur="album";const VIEWS=["album","scambi","proposte","info"];
-function show(v,scroll){cur=v;document.querySelectorAll("main>section").forEach(s=>s.hidden=s.id!==v);
- document.querySelectorAll("#tabs button").forEach(b=>b.setAttribute("aria-current",b.dataset.v===v));
- if(v==="scambi")renderMatches();if(v==="proposte")renderProps();
- if(location.hash.slice(1)!==v)history.replaceState(null,"","#"+v);
- if(scroll)$("nav").scrollIntoView({behavior:"smooth"})}
-$("#tabs").onclick=e=>{const b=e.target.closest("button");if(b)show(b.dataset.v,$("nav").getBoundingClientRect().top>1)};
-document.querySelectorAll("[data-go]").forEach(b=>b.onclick=()=>show(b.dataset.go,true));
-addEventListener("hashchange",()=>{const v=location.hash.slice(1);if(VIEWS.includes(v))show(v)});
-
-// strumenti album
-const setMode=m=>{S.mode=m;save();document.querySelectorAll("#modes button").forEach(x=>x.setAttribute("aria-pressed",x.dataset.m===m))};
-$("#modes").onclick=e=>{const b=e.target.closest("button");if(b)setMode(b.dataset.m)};setMode(S.mode);
-$("#filt").onclick=e=>{const b=e.target.closest("button");if(!b)return;filt=b.dataset.f;
- document.querySelectorAll("#filt button").forEach(x=>x.setAttribute("aria-pressed",x===b));
- document.querySelectorAll(".cell").forEach(c=>c.hidden=!visible(+c.dataset.i))};
-const modeTxt={have:"segnata come ce l'ho",dup:"doppione aggiunto",undup:"doppione tolto",miss:"segnata come mancante"};
-$("#blocks").onclick=e=>{const c=e.target.closest(".cell");if(!c)return;const i=+c.dataset.i;const sn=snap([i]);apply(i,S.mode);save();renderCell(i);renderStats();toast(`N° ${i}: ${modeTxt[S.mode]}`,{sn})};
-$("#quick").onsubmit=e=>{e.preventDefault();const a=parseNums($("#qn").value);if(!a.length){toast("Scrivi dei numeri da 1 a "+TOT);return}
- const sn=snap(a);a.forEach(i=>apply(i,S.mode));save();a.forEach(renderCell);renderStats();$("#qn").value="";toast(a.length+" figurine aggiornate",{sn})};
-const jumpTo=i=>{const el=document.querySelector(`.cell[data-i="${i}"]`);if(!el)return;
- if(el.hidden){filt="all";document.querySelector('#filt [data-f=all]').click()}
- el.scrollIntoView({behavior:"smooth",block:"center"});el.classList.add("hit");el.focus({preventScroll:true});setTimeout(()=>el.classList.remove("hit"),1800)};
-$("#jump").onsubmit=e=>{e.preventDefault();const i=+$("#jn").value;if(i>=1&&i<=TOT)jumpTo(i);else toast("Numero da 1 a "+TOT)};
-const goTo=el=>{const t=$(".tools"),sticky=getComputedStyle(t).position==="sticky";
- const off=$("nav").offsetHeight+(sticky?t.offsetHeight:0)+12;
- scrollTo({top:el.getBoundingClientRect().top+scrollY-off,behavior:matchMedia("(prefers-reduced-motion: reduce)").matches?"auto":"smooth"})};
-$("#contee").onclick=e=>{const b=e.target.closest("[data-j]");if(b)goTo(document.getElementById("b"+b.dataset.j))};
-
-// profilo
-$("#contea").innerHTML=CONTEE.map((c,i)=>`<option value="${i}">${c.n}</option>`).join("");
-$("#fCont").innerHTML+=CONTEE.map((c,i)=>`<option value="${i}">${c.n}</option>`).join("");
-$("#contea").value=S.contea;$("#nick").value=S.nick;
-$("#contea").onchange=e=>{S.contea=+e.target.value;save();renderStats()};
-$("#nick").oninput=e=>{S.nick=e.target.value;save();renderStats()};
-S.soc=S.soc||{t:"",h:"",pub:false};
-$("#soc").value=S.soc.t;$("#socH").value=S.soc.h;$("#socPub").checked=S.soc.pub;
-const socUpd=()=>{S.soc={t:$("#soc").value,h:$("#socH").value.trim().replace(/^@/,""),pub:$("#socPub").checked};save();
- const on=!!S.soc.t;$("#socH").disabled=!on;$("#socPub").disabled=!on;
- $("#socNote").textContent=on&&S.soc.pub&&S.soc.h?"Gli altri vedranno @"+S.soc.h+" accanto al tuo soprannome.":"Il tuo profilo social resta nascosto finché non spunti la casella.";renderStats()};
-["#soc","#socH","#socPub"].forEach(q=>$(q).addEventListener("input",socUpd));
-const copy=async(t,ok)=>{try{await navigator.clipboard.writeText(t);toast(ok)}catch(e){toast("Copia non riuscita su questo dispositivo")}};
-$("#copyMiss").onclick=()=>copy("Bagni's Legend – mi mancano: "+compact(myMiss()),"Lista mancanti copiata");
-$("#copyDup").onclick=()=>copy("Bagni's Legend – doppioni: "+compact(myDups()),"Lista doppioni copiata");
-$("#reset").onclick=()=>{const all=[];for(let i=1;i<=TOT;i++)all.push(i);const sn=snap(all);S.have={};S.dup={};save();renderAlbum();toast("Album svuotato",{sn})};
-
-$("#fCont").onchange=renderMatches;
-$("#matches").onclick=e=>{const b=e.target.closest("[data-p]");if(b)openProp(b.dataset.p)};
-$("#props").onclick=e=>{
- const d=e.target.closest("[data-done]"),r=e.target.closest("[data-del]");
- if(d){const p=S.props.find(x=>x.id==d.dataset.done);p.give.forEach(n=>apply(n,"undup"));p.get.forEach(n=>apply(n,"have"));p.st="fatto";
-  save();renderAlbum();renderProps();toast("Album aggiornato: +"+p.get.length+" figurine")}
- if(r){S.props=S.props.filter(x=>x.id!=r.dataset.del);save();renderProps();renderStats()}
-};
-
-save();renderAlbum();socUpd();
-const h0=location.hash.slice(1);if(VIEWS.includes(h0)&&h0!=="album")show(h0);
-}
-</script>
+<script src="app.js"></script>
 </body>
 </html>
