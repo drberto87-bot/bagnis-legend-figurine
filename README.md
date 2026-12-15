@@ -7,7 +7,10 @@ Sito per scambiare i doppioni dell'album **Bagni's Legend – La Sfida delle Con
 - `deploy/`: installazione sul server (servizio systemd isolato, Caddy, DuckDNS).
 
 ## Privacy
-Si mostrano solo soprannome, contea, numeri delle figurine e, se l'utente lo sceglie, il suo profilo Instagram/Facebook. Password salvate con scrypt. Ognuno può cancellare il proprio profilo.
+Si mostrano solo soprannome, contea, numeri delle figurine e, se l'utente lo sceglie, il suo profilo Instagram/Facebook (basta incollare il link copiato dall'app: accetta anche i link `profile.php?id=` e `facebook.com/share/...`).
+
+## Grafica
+Ripresa dai profili Instagram/Facebook dell'associazione: fondo marmo, titoli dorati (Pirata One, Cinzel), stemmi delle contee (`alce.jpg`, `granchio.jpg`, `trota.jpg`, `vipera.jpg`, presi dalle storie in evidenza di @bagnisgames). Password salvate con scrypt. Ognuno può cancellare il proprio profilo.
 
 ## Installazione sul server
 
