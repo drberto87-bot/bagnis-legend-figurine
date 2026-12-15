@@ -9,7 +9,7 @@ const esc=s=>String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;"
 function rng(seed){return()=>{seed=(seed*16807)%2147483647;return(seed-1)/2147483646}}
 
 // MODE: "demo" (dati nel browser, collezionisti finti) oppure "server" (profili condivisi)
-let MODE="demo", logged=false, CFG={}, ME={};
+let MODE="demo", logged=false, CFG={}, ME={}, SOCIAL=false;// SOCIAL: profili social degli utenti e accesso con Facebook, per ora nascosti
 let S={nick:"",contea:0,have:{},dup:{},props:[],soc:{t:"",h:"",pub:false}};
 let MATCHES=[], PROPS=[];
 
@@ -69,7 +69,7 @@ const socUrl=s=>{const h=String(s.h);if(s.t==="ig")return"https://www.instagram.
  if(h.startsWith("share:"))return"https://www.facebook.com/share/"+encodeURIComponent(h.slice(6))+"/";
  return"https://www.facebook.com/"+encodeURIComponent(h)};
 const socName=s=>s.t==="ig"?"@"+s.h:/^(id|share):/.test(s.h)?"Facebook":s.h;
-const socChip=s=>s&&ICO[s.t]&&s.h?`<a class="soc ${s.t}" href="${socUrl(s)}" target="_blank" rel="noopener" title="Apri su ${s.t==="ig"?"Instagram":"Facebook"}">${ICO[s.t]}${esc(socName(s))}</a>`:"";
+const socChip=s=>SOCIAL&&s&&ICO[s.t]&&s.h?`<a class="soc ${s.t}" href="${socUrl(s)}" target="_blank" rel="noopener" title="Apri su ${s.t==="ig"?"Instagram":"Facebook"}">${ICO[s.t]}${esc(socName(s))}</a>`:"";
 // accetta il nome utente oppure il link copiato dall'app (uguale al server)
 function normSoc(t,raw){let s=String(raw||"").trim();
  const m=s.match(/^(?:https?:\/\/)?(?:[a-z]+\.)?(instagram\.com|instagr\.am|facebook\.com|fb\.com|fb\.me)\/(.*)$/i);
@@ -129,7 +129,7 @@ function renderStats(){
  $("#mstat").innerHTML=`${own} su ${TOT} (${Math.round(own/TOT*100)}%)<br><span class="muted">${dups} doppion${dups===1?"e":"i"} · ${TOT-own} mancanti</span>`;
  $("#tot").innerHTML=`<div><b>${Math.round(own/TOT*100)}%</b><span>album completo · ${own} su ${TOT}</span></div><div><b>${TOT-own}</b><span>figurine che ti mancano</span></div><div><b>${dups}</b><span>doppioni da scambiare</span></div>`;
  renderBadges();
- const s=S.soc||{};$("#profSum").textContent=(S.nick||"senza soprannome")+" · "+CONTEE[S.contea].n+(s.t&&s.pub&&s.h?" · "+socName(s):"");
+ const s=S.soc||{};$("#profSum").textContent=(S.nick||"senza soprannome")+" · "+CONTEE[S.contea].n+(SOCIAL&&s.t&&s.pub&&s.h?" · "+socName(s):"");
  const m=compact(myMiss()),d=compact(myDups());
  $("#waMiss").href="https://wa.me/?text="+encodeURIComponent("Bagni's Legend – mi mancano: "+(m||"nessuna!"));
  $("#waDup").href="https://wa.me/?text="+encodeURIComponent("Bagni's Legend – doppioni: "+(d||"nessuno"));
@@ -305,7 +305,7 @@ $("#socSave").onclick=async()=>{const n=socPreview();
  $("#socH").value=S.soc.h&&!/^(id|share):/.test(S.soc.h)?S.soc.h:socUrl(S.soc);socNote();renderStats();refreshMatches();toast("Profilo social salvato")};
 $("#socPub").onchange=()=>{if(S.soc&&S.soc.t&&S.soc.h){S.soc.pub=$("#socPub").checked;save();saveSocial().then(()=>{socNote();renderStats();refreshMatches()}).catch(fail)}};
 document.querySelectorAll("[data-showpw]").forEach(c=>c.onchange=()=>c.closest("form").querySelectorAll("input[name=password]").forEach(i=>i.type=c.checked?"text":"password"));
-function fillFb(){if(MODE!=="server")return;$("#linkFb").hidden=!(CFG.fb&&!ME.fb);$("#unlinkFb").hidden=!(ME.fb&&ME.has_pw)}
+function fillFb(){document.querySelectorAll(".socOnly").forEach(e=>e.hidden=!SOCIAL);if(MODE!=="server")return;$("#linkFb").hidden=!(SOCIAL&&CFG.fb&&!ME.fb);$("#unlinkFb").hidden=!(SOCIAL&&ME.fb&&ME.has_pw)}
 $("#unlinkFb").onclick=async()=>{try{await api("me/unlink_fb",{method:"POST"});ME.fb=false;fillFb();toast("Facebook scollegato")}catch(e){fail(e)}};
 $("#fFb").onsubmit=async e=>{e.preventDefault();const f=e.target,fd=new FormData(f),err=f.querySelector(".err");err.textContent="";
  try{await api("register_fb",{method:"POST",body:{nick:fd.get("nick"),contea:+fd.get("contea")}});history.replaceState(null,"","#album");await enter()}catch(x){err.textContent=x.message}};
@@ -345,7 +345,7 @@ async function start(){
   $("#demoNote").hidden=true;$("#reset").textContent="Svuota il mio album";
   $("#logout").hidden=false;$("#delAcc").hidden=false;$("#nick").readOnly=true;
   $("#footNote").textContent="Bagni's Legend – La Sfida delle Contee · Scambio figurine dei Bagni's Games 2026. Si vedono solo soprannome, contea e numeri.";
-  CFG=cfg;$("#fbBox").hidden=!cfg.fb;$("#privLink").hidden=false;
+  CFG=cfg;SOCIAL=!!cfg.social;$("#fbBox").hidden=!(cfg.fb&&SOCIAL);$("#privLink").hidden=false;
   const h=location.hash.slice(1),msg={"accesso-annullato":"Accesso con Facebook annullato","accesso-errore":"Accesso con Facebook non riuscito, riprova","facebook-gia-usato":"Questo Facebook è già collegato a un altro profilo"}[h];
   if(msg){toast(msg);history.replaceState(null,"","#album")}
   try{await api("me");await enter()}catch(e){logged=false;renderAlbum();

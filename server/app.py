@@ -41,6 +41,8 @@ DB_PATH = os.environ.get("FIGURINE_DB", str(ROOT / "figurine.db"))
 SECRET = os.environ.get("FIGURINE_SECRET") or ""
 HTTPS_ONLY = os.environ.get("FIGURINE_HTTPS", "1") == "1"
 PUBLIC_URL = os.environ.get("FIGURINE_PUBLIC_URL", "https://bagnislegend.duckdns.org").rstrip("/")
+# profili social degli utenti e accesso con Facebook: spenti finché non si mette FIGURINE_SOCIAL=1
+SOCIAL = os.environ.get("FIGURINE_SOCIAL", "0") == "1"
 FB_APP_ID = os.environ.get("FB_APP_ID", "")
 FB_APP_SECRET = os.environ.get("FB_APP_SECRET", "")
 FB_ON = bool(FB_APP_ID and FB_APP_SECRET)
@@ -242,7 +244,7 @@ def valid_handle(t: str, h: str) -> bool:
 
 
 def public_user(u: sqlite3.Row) -> dict:
-    soc = {"t": u["soc_t"], "h": u["soc_h"]} if u["soc_pub"] and u["soc_t"] and u["soc_h"] else None
+    soc = {"t": u["soc_t"], "h": u["soc_h"]} if SOCIAL and u["soc_pub"] and u["soc_t"] and u["soc_h"] else None
     return {"id": u["id"], "nick": u["nick"], "contea": u["contea"], "soc": soc}
 
 
@@ -262,7 +264,7 @@ class Cred(BaseModel):
 
 @app.get("/api/config")
 def config(request: Request):
-    return {"tot": TOT, "punti": PUNTI, "fb": FB_ON,
+    return {"tot": TOT, "punti": PUNTI, "fb": FB_ON and SOCIAL, "social": SOCIAL,
             "fb_pending": {"first": request.session["fb_pending"].get("first", "")} if request.session.get("fb_pending") else None}
 
 
@@ -476,7 +478,7 @@ def list_props(u=Depends(current_user), con: sqlite3.Connection = Depends(db)):
     for r in rows:
         out_dir = r["from_id"] == uid
         k = "t" if out_dir else "f"
-        soc = ({"t": r[k + "t"], "h": r[k + "h"]} if r[k + "p"] and r[k + "t"] and r[k + "h"] else None)
+        soc = ({"t": r[k + "t"], "h": r[k + "h"]} if SOCIAL and r[k + "p"] and r[k + "t"] and r[k + "h"] else None)
         give, get = json.loads(r["give"]), json.loads(r["get"])
         out.append({"id": r["id"], "dir": "out" if out_dir else "in",
                     "other": {"nick": r[k + "n"], "contea": r[k + "c"], "soc": soc},
