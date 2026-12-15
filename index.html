@@ -13,7 +13,8 @@
 --bg:light-dark(#f6f2ea,#15171b);--paper:light-dark(#fffdf8,#1d1f24);--card:light-dark(#ffffff,#22252b);--ink:light-dark(#1d1f24,#f1ece2);--mute:light-dark(#5f5a52,#b3ab9c);
 --gold:light-dark(#9a6a28,#d9a85a);--goldbg:#c9974a;--line:light-dark(#e2dccf,#363a43);--dark:#1d1f24;
 --alce:#2c5f8a;--granchio:#c8455a;--trota:#d9a02f;--vipera:#3e6b3f;
---haveBg:light-dark(#e3edf6,#21384d);--haveBd:#2c5f8a;--dupBg:light-dark(#f8e1e5,#4d2430);--dupBd:#c8455a}
+--missBg:light-dark(#fdeced,#35191e);--missBd:light-dark(#d0505f,#e0707d);--missInk:light-dark(#a3283b,#f3aab3);
+--haveBg:light-dark(#e3f2e1,#1c3a22);--haveBd:light-dark(#3f8a46,#5fae66);--dupBg:light-dark(#fbeccb,#463613);--dupBd:light-dark(#c9922a,#e0b04f)}
 :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
 *{box-sizing:border-box;min-width:0}
 body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Nunito,system-ui,sans-serif;overflow-x:clip}
@@ -83,8 +84,6 @@ details.cardd .in{padding:0 18px 18px}
 .seg{display:flex;gap:4px;flex-wrap:wrap}
 .seg button,.btn{border:2px solid var(--ink);background:transparent;color:var(--ink);border-radius:12px;padding:8px 14px;min-height:44px;font-weight:800}
 .seg button[aria-pressed=true]{background:var(--ink);color:var(--bg)}
-.seg button[data-m=dup][aria-pressed=true]{background:var(--dupBd);border-color:var(--dupBd);color:#fff}
-.seg button[data-m=have][aria-pressed=true]{background:var(--haveBd);border-color:var(--haveBd);color:#fff}
 .btn.pri{background:var(--granchio);border-color:var(--granchio);color:#fff}
 .btn.gold{background:var(--goldbg);border-color:var(--goldbg);color:#1d1f24}
 .btn.sm{min-height:38px;padding:5px 12px;font-size:14px}
@@ -98,26 +97,49 @@ details.cardd .in{padding:0 18px 18px}
 .bh h3{font-size:20px;flex:1}
 .bh span{font-weight:800}
 .grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(50px,1fr));gap:6px}
-.cell{position:relative;aspect-ratio:3/4;border-radius:8px;border:2px dashed var(--line);background:var(--card);color:var(--mute);font-weight:800;font-size:15px;padding:0}
+.grid,.cell{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
+.cell{position:relative;aspect-ratio:3/4;border-radius:8px;border:2px dashed var(--missBd);background:var(--missBg);color:var(--missInk);font-weight:800;font-size:15px;padding:0;touch-action:manipulation;-webkit-tap-highlight-color:transparent;transition:transform .12s}
 .cell.have{border:2px solid var(--haveBd);background:var(--haveBg);color:var(--ink)}
+.cell.have::after{content:"✓";position:absolute;top:1px;right:4px;font-size:12px;color:var(--haveBd)}
 .cell.dup{border:2px solid var(--dupBd);background:var(--dupBg);color:var(--ink)}
+.cell.press{transform:scale(.92)}
+.cell.pop{animation:pop .25s}
+@keyframes pop{50%{transform:scale(1.15)}}
 .cell.hit{outline:3px solid var(--goldbg);outline-offset:2px}
-.cell sup{position:absolute;top:-7px;right:-7px;background:var(--dupBd);color:#fff;border-radius:99px;font-size:12px;min-width:22px;height:22px;line-height:22px}
+.cell sup{position:absolute;top:-7px;right:-7px;background:var(--dupBd);color:#1d1f24;border-radius:99px;font-size:12px;min-width:22px;height:22px;line-height:22px}
 .cell[hidden]{display:none}
 .legend{display:flex;gap:16px;flex-wrap:wrap;font-size:14px;color:var(--mute)}
 .legend i{display:inline-block;width:14px;height:18px;border-radius:4px;vertical-align:-3px;margin-right:6px}
 
 .toast{position:fixed;left:50%;bottom:20px;transform:translateX(-50%);background:var(--dark);color:#fff;padding:8px 8px 8px 18px;border-radius:12px;font-weight:700;opacity:0;transition:opacity .2s;pointer-events:none;z-index:20;max-width:92vw;display:flex;gap:12px;align-items:center;min-height:48px}
 .toast.on{opacity:1;pointer-events:auto}
-.toast button{background:var(--goldbg);border:0;border-radius:8px;padding:6px 12px;font-weight:800;min-height:36px}
+.toast button{flex:none;white-space:nowrap;background:var(--goldbg);color:#1d1f24;border:0;border-radius:10px;padding:6px 14px;font-weight:800;min-height:44px}
+.toast #tmsg{flex:1}
+@media(max-width:600px){.toast{left:10px;right:10px;transform:none;max-width:none;bottom:12px;flex-wrap:wrap;padding:10px 10px 10px 16px}.toast #tmsg{flex-basis:100%}.toast button{flex:1}}
 .toast button[hidden]{display:none}
+.toast .ghost{background:transparent;color:#fff;border:2px solid #fff8}
+.hint{font-weight:800}
+dialog.sheet{margin:auto auto 0;width:100%;max-width:560px;border-radius:22px 22px 0 0;padding-bottom:env(safe-area-inset-bottom)}
+dialog.sheet[open]{animation:up .2s ease-out}
+@keyframes up{from{transform:translateY(100%)}}
+.sheet .in{display:grid;gap:12px}
+.sheet h2{font-size:26px}
+.sheet .now{margin:-6px 0 2px;color:var(--mute);font-weight:700}
+.big{display:flex;align-items:center;justify-content:center;gap:10px;width:100%;min-height:60px;border-radius:14px;font-size:20px;font-weight:800;border:3px solid;color:var(--ink)}
+.big.miss{background:var(--missBg);border-color:var(--missBd);border-style:dashed;color:var(--missInk)}
+.big.have{background:var(--haveBg);border-color:var(--haveBd)}
+.big[aria-pressed=true]{box-shadow:0 0 0 3px var(--card),0 0 0 6px var(--ink)}
+.dupr{display:grid;grid-template-columns:auto 64px minmax(0,1fr) 64px;gap:10px;align-items:center;background:var(--dupBg);border:3px solid var(--dupBd);border-radius:14px;padding:8px 10px;font-size:20px;font-weight:800}
+.dupr button{width:64px;height:56px;border-radius:12px;border:0;background:var(--dupBd);color:#1d1f24;font-size:30px;font-weight:800;line-height:1}
+.dupr button:disabled{opacity:.35;cursor:default}
+.dupr output{text-align:center;font-family:"Alfa Slab One";font-size:30px}
 
 .match{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:14px;align-items:center}
 .match + .match{margin-top:10px}
 .av{width:56px;height:56px;border-radius:50%;object-fit:cover;border:3px solid var(--c)}
 .nums{display:flex;flex-wrap:wrap;gap:4px;margin-top:4px}
 .nums span{font-size:13px;font-weight:800;border-radius:6px;padding:1px 7px;background:var(--line)}
-.nums.give span{background:var(--dupBg)}.nums.get span{background:var(--haveBg)}
+.nums.give span{background:var(--dupBg);box-shadow:inset 0 0 0 1.5px var(--dupBd)}.nums.get span{background:var(--missBg);color:var(--missInk);box-shadow:inset 0 0 0 1.5px var(--missBd)}
 .tag{display:inline-block;font-size:13px;font-weight:800;border-radius:99px;padding:2px 10px;color:#fff}
 .soc{display:inline-flex;align-items:center;gap:5px;font-size:13px;font-weight:800;border-radius:99px;padding:2px 10px;border:1.5px solid var(--line);color:var(--ink);text-decoration:none}
 .soc svg{width:14px;height:14px}
@@ -138,7 +160,7 @@ dialog .in{padding:20px}
 @media(max-width:820px){.steps{grid-template-columns:repeat(2,minmax(0,1fr))}}
 footer{background:var(--dark);color:#cfc8b8;padding:22px 0;font-size:14px}
 footer a{color:#e8c98f}
-@media(prefers-reduced-motion:reduce){.toast{transition:none}html{scroll-behavior:auto}}
+@media(prefers-reduced-motion:reduce){.toast,.cell{transition:none}.cell.pop,dialog.sheet[open]{animation:none}html{scroll-behavior:auto}}
 </style>
 </head>
 <body>
@@ -150,7 +172,7 @@ footer a{color:#e8c98f}
     <div class="orn"><i></i></div>
     <p class="sub">La Sfida delle Contee · Scambio figurine</p>
    </div>
-   <p class="lead">Segna le figurine che hai, i doppioni e quelle che ti mancano usando solo il numero. Il sito trova chi ha quello che cerchi e vuole quello che ti avanza.</p>
+   <p class="lead">Tocca il numero di ogni figurina che trovi: il sito tiene il conto di quelle che hai, dei doppioni e di quelle che ti mancano. Il sito trova chi ha quello che cerchi e vuole quello che ti avanza.</p>
    <div class="cta"><button class="btn gold" data-go="album">Segna le tue figurine</button><button class="btn" data-go="scambi">Trova scambi</button></div>
   </div>
   <img class="shield" src="scudo.webp" alt="Scudo dei Bagni's Games con vipera, alce, trota e granchio">
@@ -229,17 +251,10 @@ footer a{color:#e8c98f}
 
  <div class="tools">
   <div class="row" style="justify-content:space-between">
-   <div class="row" style="gap:8px"><span class="muted" style="font-weight:800">Tocca per segnare:</span>
-    <div class="seg" id="modes">
-     <button data-m="have">Ce l'ho</button>
-     <button data-m="dup">Doppione +1</button>
-     <button data-m="undup">Doppione −1</button>
-     <button data-m="miss">Mi manca</button>
-    </div>
-   </div>
+   <p class="hint" style="margin:0">Tocca per segnare: ogni tocco è una figurina trovata.<br><span class="muted">Tieni premuto per correggere.</span></p>
    <form class="row" id="quick" style="gap:6px">
-    <input type="text" id="qn" placeholder="Più numeri: 3, 17, 40-45" aria-label="Inserimento rapido numeri" style="width:220px">
-    <button class="btn sm gold">Applica</button>
+    <input type="text" id="qn" placeholder="Più numeri: 3, 17, 40-45" aria-label="Aggiungi più numeri insieme" style="width:220px">
+    <button class="btn sm gold">Aggiungi</button>
    </form>
   </div>
   <div class="row" style="justify-content:space-between">
@@ -251,7 +266,7 @@ footer a{color:#e8c98f}
    <form class="row" id="jump" style="gap:6px"><input type="number" id="jn" min="1" max="581" placeholder="Vai al n°" aria-label="Vai al numero" style="width:120px"><button class="btn sm">Vai</button></form>
   </div>
  </div>
- <div class="legend" style="margin-top:10px"><span><i style="border:2px dashed var(--line)"></i>Mi manca</span><span><i style="background:var(--haveBg);border:2px solid var(--haveBd)"></i>Ce l'ho</span><span><i style="background:var(--dupBg);border:2px solid var(--dupBd)"></i>Doppione (il numerino dice quanti)</span></div>
+ <div class="legend" style="margin-top:10px"><span><i style="background:var(--missBg);border:2px dashed var(--missBd)"></i>Rossa: mi manca</span><span><i style="background:var(--haveBg);border:2px solid var(--haveBd)"></i>Verde ✓: ce l'ho</span><span><i style="background:var(--dupBg);border:2px solid var(--dupBd)"></i>Oro: doppioni (il numerino dice quanti)</span></div>
  <div id="blocks"></div>
 </section>
 
@@ -260,7 +275,7 @@ footer a{color:#e8c98f}
   <h2 style="font-size:32px">Con chi puoi scambiare</h2>
   <label class="row" style="gap:6px;font-weight:800">Mostra <select id="fCont" style="width:auto"><option value="">tutte le contee</option></select></label>
  </div>
- <p class="muted" style="margin-top:0">Rosa = tuoi doppioni che a loro mancano. Azzurro = loro doppioni che mancano a te. In cima chi ti fa fare più scambi alla pari.</p>
+ <p class="muted" style="margin-top:0">Oro = tuoi doppioni che a loro mancano. Rosso = loro doppioni che mancano a te. In cima chi ti fa fare più scambi alla pari.</p>
  <div id="matches"></div>
  <p class="note" id="demoNote">I collezionisti in questa pagina sono esempi generati per provare il prototipo.</p>
 </section>
@@ -272,7 +287,7 @@ footer a{color:#e8c98f}
 
 <section id="info" hidden>
  <div class="steps">
-  <div style="--c:var(--alce)"><b>1. Segna</b>Per ogni numero: ce l'hai, è doppio o ti manca. Puoi scriverne tanti insieme.</div>
+  <div style="--c:var(--alce)"><b>1. Segna</b>All'inizio sono tutte rosse. Tocca il numero ogni volta che trovi una figurina: diventa verde, poi oro col conto dei doppioni. Sbagliato? Tieni premuto o usa “Correggi”.</div>
   <div style="--c:var(--granchio)"><b>2. Trova</b>Il sito incrocia i tuoi doppioni con le mancanti degli altri, e viceversa.</div>
   <div style="--c:var(--trota)"><b>3. Proponi</b>Scegli cosa dai, cosa ricevi e un punto d'incontro pubblico.</div>
   <div style="--c:var(--vipera)"><b>4. Scambia</b>Quando l'altro accetta vi vedete, poi segni lo scambio e l'album si aggiorna.</div>
@@ -296,7 +311,14 @@ footer a{color:#e8c98f}
 </div></footer>
 
 <dialog id="dlg"><form class="in" id="pform" method="dialog"></form></dialog>
-<div class="toast" id="toast" role="status"><span id="tmsg"></span><button id="tundo" hidden>Annulla</button></div>
+<dialog class="sheet" id="fix" aria-labelledby="fixT"><div class="in">
+ <h2 id="fixT"></h2><p class="now" id="fixNow" aria-live="polite"></p>
+ <button class="big miss" data-s="miss">Mi manca</button>
+ <button class="big have" data-s="have">Ce l'ho</button>
+ <div class="dupr"><span>Doppioni</span><button data-s="minus" aria-label="Un doppione in meno">−</button><output id="fixN">0</output><button data-s="plus" aria-label="Un doppione in più">+</button></div>
+ <button class="btn" data-s="close" style="min-height:52px;font-size:18px">Fatto</button>
+</div></dialog>
+<div class="toast" id="toast" role="status"><span id="tmsg"></span><button id="tundo" hidden>Annulla</button><button id="tfix" class="ghost" hidden>Correggi</button></div>
 
 <script src="app.js"></script>
 </body>
