@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Installa o aggiorna il sito figurine sul server. Da lanciare con sudo dalla cartella del repo:
 #   sudo bash deploy/install.sh
-# Non tocca AlphaBOT: utente, cartelle, porta (8090) e servizio sono separati.
+# Non tocca AlphaBOT: utente, cartelle, porta (8092) e servizio sono separati.
 set -euo pipefail
 SRC="$(cd "$(dirname "$0")/.." && pwd)"
 
@@ -36,5 +36,8 @@ install -m 644 "$SRC"/deploy/figurine.service /etc/systemd/system/figurine.servi
 systemctl daemon-reload
 systemctl enable --now figurine
 systemctl restart figurine
-sleep 2
-curl -fsS http://127.0.0.1:8090/api/config >/dev/null && echo "OK: sito figurine attivo su 127.0.0.1:8090"
+for i in $(seq 1 15); do
+  if curl -fsS http://127.0.0.1:8092/api/config >/dev/null 2>&1; then echo "OK: sito figurine attivo su 127.0.0.1:8092"; exit 0; fi
+  sleep 1
+done
+echo "ERRORE: il servizio non risponde, vedi: journalctl -u figurine -n 50" >&2; exit 1

@@ -13,7 +13,7 @@ Si mostrano solo soprannome, contea, numeri delle figurine e, se l'utente lo sce
 
 1. **DuckDNS**: su duckdns.org aggiungi il sottodominio `bagnislegend` e metti l'IP del server (se l'IP è fisso basta farlo una volta).
 2. Sul server, da una copia del repo: `sudo bash deploy/install.sh`
-   (crea l'utente `figurine`, copia in `/opt/figurine`, database in `/var/lib/figurine`, servizio `figurine` su 127.0.0.1:8090).
+   (crea l'utente `figurine`, copia in `/opt/figurine`, database in `/var/lib/figurine`, servizio `figurine` su 127.0.0.1:8092).
    Serve `python3-venv` (`sudo apt install python3-venv`).
 3. **Caddy**: aggiungi il blocco di `deploy/Caddyfile.snippet` a `/etc/caddy/Caddyfile`, poi `sudo systemctl reload caddy`. Caddy prende da solo il certificato HTTPS.
 
