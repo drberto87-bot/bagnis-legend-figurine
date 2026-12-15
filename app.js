@@ -9,7 +9,7 @@ const esc=s=>String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;"
 function rng(seed){return()=>{seed=(seed*16807)%2147483647;return(seed-1)/2147483646}}
 
 // MODE: "demo" (dati nel browser, collezionisti finti) oppure "server" (profili condivisi)
-let MODE="demo", logged=false;
+let MODE="demo", logged=false, CFG={}, ME={};
 let S={nick:"",contea:0,have:{},dup:{},props:[],mode:"have",soc:{t:"",h:"",pub:false}};
 let MATCHES=[], PROPS=[];
 
@@ -22,7 +22,7 @@ async function api(path,opt={}){
 }
 const fail=e=>{if(e.status===401){logged=false;showAuth()}else toast(e.message||"Connessione non riuscita")};
 async function loadAll(){
- const [me,al]=await Promise.all([api("me"),api("album")]);
+ const [me,al]=await Promise.all([api("me"),api("album")]);ME=me;
  S.nick=me.nick;S.contea=me.contea;S.soc=me.soc;S.have={};S.dup={};
  al.have.forEach(n=>S.have[n]=1);Object.entries(al.dup).forEach(([n,c])=>S.dup[n]=c);
  await Promise.all([refreshMatches(),refreshProps()]);
@@ -213,7 +213,7 @@ $("#contee").onclick=e=>{const b=e.target.closest("[data-j]");if(b)goTo(document
 
 // ------------------------------------------------ profilo
 const contOpts=CONTEE.map((c,i)=>`<option value="${i}">${c.n}</option>`).join("");
-$("#contea").innerHTML=contOpts;$("#regContea").innerHTML=contOpts;
+$("#contea").innerHTML=contOpts;$("#regContea").innerHTML=contOpts;$("#fbContea").innerHTML=contOpts;
 $("#fCont").innerHTML+=contOpts;
 $("#contea").onchange=e=>{S.contea=+e.target.value;save();saveProfile();renderStats()};
 $("#nick").oninput=e=>{if(MODE!=="demo")return;S.nick=e.target.value;save();renderStats()};
@@ -221,7 +221,11 @@ const socUpd=user=>{if(user){S.soc={t:$("#soc").value,h:$("#socH").value.trim().
  const on=!!S.soc.t;$("#socH").disabled=!on;$("#socPub").disabled=!on;
  $("#socNote").textContent=on&&S.soc.pub&&S.soc.h?"Gli altri vedranno @"+S.soc.h+" accanto al tuo soprannome.":"Il tuo profilo social resta nascosto finché non spunti la casella.";renderStats()};
 ["#soc","#socH","#socPub"].forEach(q=>$(q).addEventListener("input",()=>socUpd(true)));
-function fillProfile(){$("#contea").value=S.contea;$("#nick").value=S.nick;S.soc=S.soc||{t:"",h:"",pub:false};
+function fillFb(){if(MODE!=="server")return;$("#linkFb").hidden=!(CFG.fb&&!ME.fb);$("#unlinkFb").hidden=!(ME.fb&&ME.has_pw)}
+$("#unlinkFb").onclick=async()=>{try{await api("me/unlink_fb",{method:"POST"});ME.fb=false;fillFb();toast("Facebook scollegato")}catch(e){fail(e)}};
+$("#fFb").onsubmit=async e=>{e.preventDefault();const f=e.target,fd=new FormData(f),err=f.querySelector(".err");err.textContent="";
+ try{await api("register_fb",{method:"POST",body:{nick:fd.get("nick"),contea:+fd.get("contea")}});history.replaceState(null,"","#album");await enter()}catch(x){err.textContent=x.message}};
+function fillProfile(){fillFb();$("#contea").value=S.contea;$("#nick").value=S.nick;S.soc=S.soc||{t:"",h:"",pub:false};
  $("#soc").value=S.soc.t;$("#socH").value=S.soc.h;$("#socPub").checked=S.soc.pub;socUpd(false)}
 const copy=async(t,ok)=>{try{await navigator.clipboard.writeText(t);toast(ok)}catch(e){toast("Copia non riuscita su questo dispositivo")}};
 $("#copyMiss").onclick=()=>copy("Bagni's Legend – mi mancano: "+compact(myMiss()),"Lista mancanti copiata");
@@ -230,7 +234,7 @@ $("#reset").onclick=()=>{const all=[];for(let i=1;i<=TOT;i++)all.push(i);const s
 $("#logout").onclick=async()=>{await api("logout",{method:"POST"}).catch(()=>{});logged=false;showAuth()};
 $("#delAcc").onclick=()=>{
  $("#pform").innerHTML=`<h2 style="font-size:24px">Cancella il profilo</h2><p>Spariscono il tuo album, le proposte e il soprannome. Non si può tornare indietro.</p>
- <label class="f">Password<input type="password" name="pw" required autocomplete="current-password"></label><p class="err" id="delErr"></p>
+ ${ME.has_pw?'<label class="f">Password<input type="password" name="pw" required autocomplete="current-password"></label>':'<label class="f">Per confermare scrivi CANCELLA<input type="text" name="pw" required autocomplete="off"></label>'}<p class="err" id="delErr"></p>
  <div class="row" style="justify-content:flex-end;margin-top:12px"><button class="btn" type="button" id="pcancel">Annulla</button><button class="btn pri">Cancella per sempre</button></div>`;
  $("#pcancel").onclick=()=>$("#dlg").close();
  $("#pform").onsubmit=async e=>{e.preventDefault();try{await api("me/delete",{method:"POST",body:{password:new FormData($("#pform")).get("pw")}})}catch(err){$("#delErr").textContent=err.message;return}
@@ -257,7 +261,11 @@ async function start(){
   $("#demoNote").hidden=true;$("#reset").textContent="Svuota il mio album";
   $("#logout").hidden=false;$("#delAcc").hidden=false;$("#nick").readOnly=true;
   $("#footNote").textContent="Bagni's Legend – La Sfida delle Contee · Scambio figurine dei Bagni's Games 2026. Si vedono solo soprannome, contea e numeri.";
-  try{await api("me");await enter()}catch(e){logged=false;renderAlbum();showAuth()}
+  CFG=cfg;$("#fbBox").hidden=!cfg.fb;$("#privLink").hidden=false;
+  const h=location.hash.slice(1),msg={"accesso-annullato":"Accesso con Facebook annullato","accesso-errore":"Accesso con Facebook non riuscito, riprova","facebook-gia-usato":"Questo Facebook è già collegato a un altro profilo"}[h];
+  if(msg){toast(msg);history.replaceState(null,"","#album")}
+  try{await api("me");await enter()}catch(e){logged=false;renderAlbum();
+   if(cfg.fb_pending){$("#fbNick").value=cfg.fb_pending.first||"";cur="completa";document.querySelectorAll("main>section").forEach(s=>s.hidden=s.id!=="completa")}else showAuth()}
   setInterval(()=>{if(logged&&!document.hidden){refreshProps();refreshMatches()}},60000);
  }else{
   demoLoad();setMode(S.mode);fillProfile();renderAlbum();save();

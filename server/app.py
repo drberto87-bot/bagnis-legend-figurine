@@ -14,12 +14,15 @@ import re
 import secrets
 import sqlite3
 import time
+import urllib.error
+import urllib.parse
+import urllib.request
 from collections import defaultdict, deque
 from contextlib import contextmanager
 from pathlib import Path
 
 from fastapi import Depends, FastAPI, HTTPException, Request
-from fastapi.responses import FileResponse, JSONResponse
+from fastapi.responses import FileResponse, JSONResponse, RedirectResponse
 from pydantic import BaseModel, Field
 from starlette.middleware.sessions import SessionMiddleware
 
@@ -37,9 +40,15 @@ ROOT = Path(__file__).resolve().parent.parent
 DB_PATH = os.environ.get("FIGURINE_DB", str(ROOT / "figurine.db"))
 SECRET = os.environ.get("FIGURINE_SECRET") or ""
 HTTPS_ONLY = os.environ.get("FIGURINE_HTTPS", "1") == "1"
+PUBLIC_URL = os.environ.get("FIGURINE_PUBLIC_URL", "https://bagnislegend.duckdns.org").rstrip("/")
+FB_APP_ID = os.environ.get("FB_APP_ID", "")
+FB_APP_SECRET = os.environ.get("FB_APP_SECRET", "")
+FB_ON = bool(FB_APP_ID and FB_APP_SECRET)
+FB_REDIRECT = PUBLIC_URL + "/auth/facebook/callback"
 STATIC = {"": "index.html", "index.html": "index.html", "scudo.webp": "scudo.webp",
           "alce.jpg": "alce.jpg", "granchio.jpg": "granchio.jpg", "trota.jpg": "trota.jpg",
-          "vipera.jpg": "vipera.jpg", "app.js": "app.js"}
+          "vipera.jpg": "vipera.jpg", "app.js": "app.js",
+          "privacy": "privacy.html", "privacy.html": "privacy.html"}
 
 if not SECRET:
     if os.environ.get("FIGURINE_DEV") == "1":
@@ -93,6 +102,10 @@ def connect() -> sqlite3.Connection:
 def init_db() -> None:
     with connect() as con:
         con.executescript(SCHEMA)
+        cols = {r["name"] for r in con.execute("PRAGMA table_info(users)")}
+        if "fb_id" not in cols:
+            con.execute("ALTER TABLE users ADD COLUMN fb_id TEXT")
+        con.execute("CREATE UNIQUE INDEX IF NOT EXISTS ux_users_fb ON users(fb_id) WHERE fb_id IS NOT NULL")
 
 
 @contextmanager
@@ -206,7 +219,8 @@ def public_user(u: sqlite3.Row) -> dict:
 
 def me_dict(u: sqlite3.Row) -> dict:
     return {"id": u["id"], "nick": u["nick"], "contea": u["contea"],
-            "soc": {"t": u["soc_t"], "h": u["soc_h"], "pub": bool(u["soc_pub"])}}
+            "soc": {"t": u["soc_t"], "h": u["soc_h"], "pub": bool(u["soc_pub"])},
+            "fb": bool(u["fb_id"]), "has_pw": bool(u["pw"])}
 
 
 # ---------------------------------------------------------------- auth
@@ -218,8 +232,9 @@ class Cred(BaseModel):
 
 
 @app.get("/api/config")
-def config():
-    return {"tot": TOT, "punti": PUNTI}
+def config(request: Request):
+    return {"tot": TOT, "punti": PUNTI, "fb": FB_ON,
+            "fb_pending": {"first": request.session["fb_pending"].get("first", "")} if request.session.get("fb_pending") else None}
 
 
 @app.post("/api/register", dependencies=[Depends(same_origin)])
@@ -250,7 +265,7 @@ def login(c: Cred, request: Request, con: sqlite3.Connection = Depends(db)):
     if any(_too_many(k) for k in keys):
         raise HTTPException(429, "Troppi tentativi, riprova tra qualche minuto")
     u = con.execute("SELECT * FROM users WHERE nick=?", (" ".join(c.nick.split()),)).fetchone()
-    if not u or not check_pw(c.password, u["pw"]):
+    if not u or not u["pw"] or not check_pw(c.password, u["pw"]):
         for k in keys:
             _fail(k)
         raise HTTPException(401, "Soprannome o password sbagliati")
@@ -293,13 +308,15 @@ def update_me(p: Profile, u=Depends(current_user)):
 
 
 class Delete(BaseModel):
-    password: str
+    password: str = ""
 
 
 @app.post("/api/me/delete", dependencies=[Depends(same_origin)])
 def delete_me(d: Delete, request: Request, u=Depends(current_user)):
-    if not check_pw(d.password, u["pw"]):
+    if u["pw"] and not check_pw(d.password, u["pw"]):
         raise HTTPException(401, "Password sbagliata")
+    if not u["pw"] and d.password.strip().upper() != "CANCELLA":
+        raise HTTPException(400, "Scrivi CANCELLA per confermare")
     with tx() as con:
         con.execute("DELETE FROM users WHERE id=?", (u["id"],))
     request.session.clear()
@@ -480,6 +497,112 @@ def act_prop(pid: int, action: str, u=Depends(current_user)):
 @app.exception_handler(HTTPException)
 async def http_err(_req, exc: HTTPException):
     return JSONResponse({"error": exc.detail}, status_code=exc.status_code)
+
+
+# ---------------------------------------------------------------- facebook
+
+def _fb_get(url: str, params: dict) -> dict:
+    full = url + "?" + urllib.parse.urlencode(params)
+    try:
+        with urllib.request.urlopen(full, timeout=10) as r:
+            return json.loads(r.read().decode())
+    except urllib.error.HTTPError as e:
+        raise HTTPException(502, "Facebook non ha risposto correttamente") from e
+    except Exception as e:
+        raise HTTPException(502, "Facebook non raggiungibile") from e
+
+
+@app.get("/auth/facebook")
+def fb_start(request: Request, link: int = 0):
+    if not FB_ON:
+        raise HTTPException(404, "Accesso con Facebook non attivo")
+    state = secrets.token_urlsafe(24)
+    request.session["fb_state"] = state
+    request.session["fb_link"] = bool(link and request.session.get("uid"))
+    q = urllib.parse.urlencode({"client_id": FB_APP_ID, "redirect_uri": FB_REDIRECT,
+                                "state": state, "scope": "public_profile", "response_type": "code"})
+    return RedirectResponse("https://www.facebook.com/dialog/oauth?" + q, status_code=302)
+
+
+@app.get("/auth/facebook/callback")
+def fb_callback(request: Request, code: str = "", state: str = "", error: str = ""):
+    expected = request.session.pop("fb_state", None)
+    link = request.session.pop("fb_link", False)
+    if error or not code:
+        return RedirectResponse("/#accesso-annullato", status_code=302)
+    if not FB_ON or not expected or not hmac.compare_digest(expected, state):
+        return RedirectResponse("/#accesso-errore", status_code=302)
+    tok = _fb_get("https://graph.facebook.com/oauth/access_token",
+                  {"client_id": FB_APP_ID, "client_secret": FB_APP_SECRET,
+                   "redirect_uri": FB_REDIRECT, "code": code})
+    me_fb = _fb_get("https://graph.facebook.com/me", {"fields": "id,first_name", "access_token": tok.get("access_token", "")})
+    fb_id = str(me_fb.get("id", ""))
+    if not fb_id.isdigit():
+        return RedirectResponse("/#accesso-errore", status_code=302)
+    with tx() as con:
+        existing = con.execute("SELECT id FROM users WHERE fb_id=?", (fb_id,)).fetchone()
+        uid = request.session.get("uid")
+        if link and uid:
+            if existing and existing["id"] != uid:
+                return RedirectResponse("/#facebook-gia-usato", status_code=302)
+            con.execute("UPDATE users SET fb_id=? WHERE id=?", (fb_id, uid))
+            return RedirectResponse("/#album", status_code=302)
+    if existing:
+        request.session.clear()
+        request.session["uid"] = existing["id"]
+        return RedirectResponse("/#album", status_code=302)
+    # primo accesso: chiediamo soprannome e contea
+    request.session["fb_pending"] = {"id": fb_id, "first": str(me_fb.get("first_name", ""))[:20]}
+    return RedirectResponse("/#completa", status_code=302)
+
+
+class FbReg(BaseModel):
+    nick: str = Field(min_length=3, max_length=20)
+    contea: int = 0
+
+
+@app.post("/api/register_fb", dependencies=[Depends(same_origin)])
+def register_fb(c: FbReg, request: Request):
+    pend = request.session.get("fb_pending")
+    if not pend:
+        raise HTTPException(400, "Accesso con Facebook scaduto, riprova")
+    nick = " ".join(c.nick.split())
+    if not NICK_RE.match(nick):
+        raise HTTPException(400, "Il soprannome può avere da 3 a 20 lettere, numeri o spazi")
+    if not 0 <= c.contea < N_CONTEE:
+        raise HTTPException(400, "Contea non valida")
+    try:
+        with tx() as con:
+            cur = con.execute("INSERT INTO users(nick,pw,contea,created,fb_id) VALUES(?,?,?,?,?)",
+                              (nick, "", c.contea, int(time.time()), pend["id"]))
+            uid = cur.lastrowid
+    except sqlite3.IntegrityError:
+        raise HTTPException(409, "Questo soprannome è già usato, scegline un altro")
+    request.session.pop("fb_pending", None)
+    request.session["uid"] = uid
+    return {"ok": True}
+
+
+@app.post("/api/me/unlink_fb", dependencies=[Depends(same_origin)])
+def unlink_fb(u=Depends(current_user)):
+    if not u["pw"]:
+        raise HTTPException(400, "Prima imposta una password, altrimenti non potresti più entrare")
+    with tx() as con:
+        con.execute("UPDATE users SET fb_id=NULL WHERE id=?", (u["id"],))
+    return {"ok": True}
+
+
+class SetPw(BaseModel):
+    password: str = Field(min_length=6, max_length=100)
+
+
+@app.post("/api/me/password", dependencies=[Depends(same_origin)])
+def set_pw(p: SetPw, u=Depends(current_user)):
+    if u["pw"]:
+        raise HTTPException(400, "Hai già una password")
+    with tx() as con:
+        con.execute("UPDATE users SET pw=? WHERE id=?", (hash_pw(p.password), u["id"]))
+    return {"ok": True}
 
 
 @app.get("/{name:path}")

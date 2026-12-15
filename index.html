@@ -52,6 +52,10 @@ section[hidden]{display:none}
 .note{font-size:13px;color:var(--mute);margin-top:8px}
 .err{color:var(--granchio);font-weight:800;min-height:1em}
 input[type=password]{border:2px solid var(--line);background:var(--bg);color:var(--ink);border-radius:12px;padding:9px 12px;min-height:44px;width:100%}
+.fbbox{margin-bottom:16px;text-align:center}
+.btn.fbbtn{display:inline-flex;align-items:center;gap:10px;background:#1877f2;border-color:#1877f2;color:#fff;font-size:19px;padding:12px 26px;min-height:56px;text-decoration:none}
+.btn.fbbtn svg{width:24px;height:24px}
+a.btn{display:inline-flex;align-items:center;text-decoration:none}
 .sec-h{font-family:"Alfa Slab One";font-size:22px;margin:18px 0 10px}
 
 /* contee */
@@ -161,6 +165,11 @@ footer a{color:#e8c98f}
 
 <main class="wrap">
 <section id="auth" hidden>
+ <div class="card fbbox" id="fbBox" hidden>
+  <a class="btn fbbtn" href="auth/facebook"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M14 8h3V4h-3c-2.8 0-4 1.8-4 4.5V11H7v4h3v6h4v-6h3l1-4h-4V8.6c0-.4.3-.6.6-.6z"/></svg>Entra con Facebook</a>
+  <p class="muted" style="margin:8px 0 0">Il modo più semplice: niente password da ricordare. Agli altri collezionisti non mostriamo il tuo nome né il tuo profilo Facebook.</p>
+  <p class="muted" style="margin:4px 0 0">Oppure usa soprannome e password qui sotto.</p>
+ </div>
  <div class="two">
   <form class="card" id="fLogin">
    <h2 style="font-size:26px;margin-bottom:12px">Entra</h2>
@@ -179,6 +188,16 @@ footer a{color:#e8c98f}
    <button class="btn pri">Registrati</button>
   </form>
  </div>
+</section>
+<section id="completa" hidden>
+ <form class="card" id="fFb" style="max-width:560px">
+  <h2 style="font-size:26px;margin-bottom:8px">Benvenuto!</h2>
+  <p style="margin-top:0">Hai fatto l'accesso con Facebook. Scegli il soprannome che vedranno gli altri e la tua contea.</p>
+  <label class="f">Soprannome<input type="text" name="nick" required minlength="3" maxlength="20" id="fbNick"></label>
+  <label class="f" style="margin-top:10px">La tua contea<select name="contea" id="fbContea"></select></label>
+  <p class="note err" role="alert"></p>
+  <button class="btn gold">Inizia</button>
+ </form>
 </section>
 <section id="album">
  <div class="contee" id="contee"></div>
@@ -199,6 +218,8 @@ footer a{color:#e8c98f}
     <button class="btn sm" id="copyMiss">Copia lista mancanti</button>
     <button class="btn sm" id="copyDup">Copia lista doppioni</button>
     <button class="btn sm" id="reset">Ricomincia da album vuoto</button>
+    <a class="btn sm" id="linkFb" href="auth/facebook?link=1" hidden>Collega Facebook per entrare più facilmente</a>
+    <button class="btn sm" id="unlinkFb" hidden>Scollega Facebook</button>
     <button class="btn sm" id="logout" hidden>Esci</button>
     <button class="btn sm" id="delAcc" hidden>Cancella il mio profilo</button>
    </div>
@@ -271,7 +292,7 @@ footer a{color:#e8c98f}
 </main>
 <footer><div class="wrap row" style="justify-content:space-between">
  <span id="footNote">Prototipo per l'album Bagni's Legend dei Bagni's Games 2026. I dati restano nel tuo browser e gli altri collezionisti sono esempi.</span>
- <span class="row"><a href="https://www.instagram.com/bagnisgames/">Instagram</a><a href="https://www.facebook.com/people/Bagnis-Games-La-Sfida-Delle-Contee/61576965716946/">Facebook</a></span>
+ <span class="row"><a href="https://www.instagram.com/bagnisgames/">Instagram</a><a href="https://www.facebook.com/people/Bagnis-Games-La-Sfida-Delle-Contee/61576965716946/">Facebook</a><a href="privacy" id="privLink" hidden>Privacy</a></span>
 </div></footer>
 
 <dialog id="dlg"><form class="in" id="pform" method="dialog"></form></dialog>

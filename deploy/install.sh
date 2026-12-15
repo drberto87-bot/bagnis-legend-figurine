@@ -12,7 +12,7 @@ install -d -o figurine -g figurine -m 750 /var/lib/figurine
 # copia del codice (solo lettura per il servizio)
 rm -rf /opt/figurine/app.new
 mkdir -p /opt/figurine/app.new/server
-cp "$SRC"/index.html "$SRC"/app.js "$SRC"/scudo.webp "$SRC"/{alce,granchio,trota,vipera}.jpg /opt/figurine/app.new/
+cp "$SRC"/index.html "$SRC"/privacy.html "$SRC"/app.js "$SRC"/scudo.webp "$SRC"/{alce,granchio,trota,vipera}.jpg /opt/figurine/app.new/
 cp "$SRC"/server/app.py "$SRC"/server/manage.py "$SRC"/server/requirements.txt /opt/figurine/app.new/server/
 rm -rf /opt/figurine/app.old; [ -d /opt/figurine/app ] && mv /opt/figurine/app /opt/figurine/app.old
 mv /opt/figurine/app.new /opt/figurine/app
