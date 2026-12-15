@@ -3,14 +3,14 @@ const TOT=581;
 const CONTEE=[{n:"Contea dell'Alce",s:"Alce",c:"#244767",img:"alce.jpg"},{n:"Contea del Granchio",s:"Granchio",c:"#9b2328",img:"granchio.jpg"},{n:"Contea della Trota",s:"Trota",c:"#a8771a",img:"trota.jpg"},{n:"Contea della Vipera",s:"Vipera",c:"#34522f",img:"vipera.jpg"}];
 const SEZ=[{n:"Contea dell'Alce",a:1,z:150,k:0},{n:"Contea del Granchio",a:151,z:283,k:1},{n:"Contea della Trota",a:284,z:431,k:2},{n:"Contea della Vipera",a:432,z:565,k:3},{n:"Sponsor",a:566,z:581,k:-1}];
 let PUNTI=["Stand Bagni's Games in piazza (sabato 10-12)","Biblioteca comunale (orari di apertura)","Edicola del centro","Festa finale dei Giochi"];
-const KEY="bg-scambio-v2";
+const KEY="bg-scambio-v3",OLDKEY="bg-scambio-v2";
 const $=s=>document.querySelector(s);
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 function rng(seed){return()=>{seed=(seed*16807)%2147483647;return(seed-1)/2147483646}}
 
 // MODE: "demo" (dati nel browser, collezionisti finti) oppure "server" (profili condivisi)
 let MODE="demo", logged=false, CFG={}, ME={};
-let S={nick:"",contea:0,have:{},dup:{},props:[],mode:"have",soc:{t:"",h:"",pub:false}};
+let S={nick:"",contea:0,have:{},dup:{},props:[],soc:{t:"",h:"",pub:false}};
 let MATCHES=[], PROPS=[];
 
 // ------------------------------------------------ server
@@ -44,8 +44,10 @@ const OTHERS=NOMI.map((n,k)=>{const r=rng(100+k*31);const have={},dup={};const p
  const soc=k%3===0?{t:k%2?"fb":"ig",h:n.toLowerCase().replace(/ /g,"_")+"_bg"}:null;
  return{id:"u"+k,nick:n,contea:k%4,have,dup,soc}});
 function demoLoad(){
- try{const raw=localStorage.getItem(KEY);if(raw)S=Object.assign(S,JSON.parse(raw))}catch(e){}
- if(!S.seeded){let r=rng(7);for(let i=1;i<=TOT;i++){const x=r();if(x<.55)S.have[i]=1;else if(x<.72){S.have[i]=1;S.dup[i]=1+Math.floor(r()*3)}}S.seeded=1}
+ try{const raw=localStorage.getItem(KEY);if(raw)S=Object.assign(S,JSON.parse(raw));
+  else{const o=JSON.parse(localStorage.getItem(OLDKEY)||"null");// vecchio prototipo: album riempito a caso, si tiene solo il profilo
+   if(o){S.nick=o.nick||"";S.contea=o.contea||0;if(o.soc)S.soc=o.soc;localStorage.removeItem(OLDKEY)}}}catch(e){}
+ delete S.mode;delete S.seeded;
 }
 const save=()=>{if(MODE!=="demo")return;try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}};
 const reservedDemo=()=>{const m={};S.props.filter(p=>p.st==="in attesa"||p.st==="accettata").forEach(p=>p.give.forEach(n=>m[n]=(m[n]||0)+1));return m};
@@ -88,18 +90,22 @@ let undo=null;
 const snap=nums=>nums.map(i=>[i,S.have[i],S.dup[i]]);
 const restore=sn=>sn.forEach(([i,h,d])=>{if(h)S.have[i]=h;else delete S.have[i];if(d)S.dup[i]=d;else delete S.dup[i]});
 function apply(i,m){
- if(m==="have"){S.have[i]=1}
+ if(m==="add"){if(owned(i))S.dup[i]=(S.dup[i]||0)+1;else S.have[i]=1}// "ne ho trovata una"
+ else if(m==="have"){S.have[i]=1;delete S.dup[i]}
  else if(m==="dup"){S.have[i]=1;S.dup[i]=(S.dup[i]||0)+1}
  else if(m==="undup"){if(S.dup[i]>1)S.dup[i]--;else delete S.dup[i]}
  else if(m==="miss"){delete S.have[i];delete S.dup[i]}
 }
-function toast(t,u){$("#tmsg").textContent=t;undo=u||null;$("#tundo").hidden=!u;const e=$("#toast");e.classList.add("on");clearTimeout(toast.t);toast.t=setTimeout(()=>e.classList.remove("on"),u?5000:2600)}
+const stTxt=i=>S.dup[i]?`ce l'ho + ${S.dup[i]} doppion${S.dup[i]>1?"i":"e"}`:owned(i)?"ce l'ho":"mi manca";
+// u={sn,fix}: sn per Annulla, fix = numero da correggere
+function toast(t,u){$("#tmsg").textContent=t;undo=u||null;$("#tundo").hidden=!u;$("#tfix").hidden=!(u&&u.fix);const e=$("#toast");e.classList.add("on");clearTimeout(toast.t);toast.t=setTimeout(()=>e.classList.remove("on"),u?6000:2600)}
 $("#tundo").onclick=()=>{if(!undo)return;const nums=undo.sn.map(x=>x[0]);restore(undo.sn);save();queueSync(nums);nums.forEach(renderCell);renderStats();undo=null;$("#toast").classList.remove("on")};
+$("#tfix").onclick=()=>{if(undo&&undo.fix)openFix(undo.fix)};
 
 // ------------------------------------------------ album
 let filt="all";
 const cellCls=i=>S.dup[i]?"dup":owned(i)?"have":"";
-const cellLbl=i=>`Figurina ${i}${S.dup[i]?`, ${S.dup[i]} doppioni`:owned(i)?", ce l'ho":", mi manca"}`;
+const cellLbl=i=>`Figurina ${i}, ${stTxt(i)}`;
 const visible=i=>filt==="all"||(filt==="miss"&&!owned(i))||(filt==="dup"&&S.dup[i]>0);
 function renderAlbum(){
  $("#blocks").innerHTML=SEZ.map(sz=>{
@@ -200,6 +206,7 @@ $("#props").onclick=async e=>{
 let cur="album";const VIEWS=["album","scambi","proposte","info"];
 function show(v,scroll){
  if(MODE==="server"&&!logged&&v!=="info")v="auth";
+ if(v!==cur&&undo&&undo.fix)$("#toast").classList.remove("on");
  cur=v;document.querySelectorAll("main>section").forEach(s=>s.hidden=s.id!==v);
  document.querySelectorAll("#tabs button").forEach(b=>b.setAttribute("aria-current",b.dataset.v===v));
  if(v==="scambi"){renderMatches();refreshMatches()}if(v==="proposte"){renderProps();refreshProps()}
@@ -211,15 +218,41 @@ document.querySelectorAll("[data-go]").forEach(b=>b.onclick=()=>show(b.dataset.g
 addEventListener("hashchange",()=>{const v=location.hash.slice(1);if(VIEWS.includes(v))show(v)});
 
 // ------------------------------------------------ strumenti
-const setMode=m=>{S.mode=m;save();document.querySelectorAll("#modes button").forEach(x=>x.setAttribute("aria-pressed",x.dataset.m===m))};
-$("#modes").onclick=e=>{const b=e.target.closest("button");if(b)setMode(b.dataset.m)};
 $("#filt").onclick=e=>{const b=e.target.closest("button");if(!b)return;filt=b.dataset.f;
  document.querySelectorAll("#filt button").forEach(x=>x.setAttribute("aria-pressed",x===b));
  document.querySelectorAll(".cell").forEach(c=>c.hidden=!visible(+c.dataset.i))};
-const modeTxt={have:"segnata come ce l'ho",dup:"doppione aggiunto",undup:"doppione tolto",miss:"segnata come mancante"};
-$("#blocks").onclick=e=>{const c=e.target.closest(".cell");if(!c)return;const i=+c.dataset.i;const sn=snap([i]);apply(i,S.mode);save();queueSync([i]);renderCell(i);renderStats();toast(`N° ${i}: ${modeTxt[S.mode]}`,{sn})};
+// tocco = una copia in più; tenere premuto (o tasto destro) = pannello per correggere
+const commit=a=>{save();queueSync(a);a.forEach(renderCell);renderStats()};
+let lp=null,lpDone=false;
+const lpStop=()=>{if(lp){clearTimeout(lp.t);lp.c.classList.remove("press");lp=null}};
+$("#blocks").addEventListener("pointerdown",e=>{const c=e.target.closest(".cell");lpDone=false;lpStop();if(!c||e.button)return;
+ c.classList.add("press");lp={c,x:e.clientX,y:e.clientY,t:setTimeout(()=>{lpDone=true;lpStop();navigator.vibrate&&navigator.vibrate(30);openFix(+c.dataset.i)},500)}});
+$("#blocks").addEventListener("pointermove",e=>{if(lp&&Math.hypot(e.clientX-lp.x,e.clientY-lp.y)>10)lpStop()});
+["pointerup","pointercancel","pointerleave"].forEach(t=>$("#blocks").addEventListener(t,lpStop));
+$("#blocks").addEventListener("contextmenu",e=>{const c=e.target.closest(".cell");if(!c)return;e.preventDefault();lpStop();lpDone=true;openFix(+c.dataset.i)});
+$("#blocks").onclick=e=>{const c=e.target.closest(".cell");if(!c)return;if(lpDone&&e.detail){lpDone=false;return}lpDone=false;
+ const i=+c.dataset.i,sn=snap([i]);apply(i,"add");commit([i]);
+ const el=document.querySelector(`.cell[data-i="${i}"]`);el.classList.remove("pop");void el.offsetWidth;el.classList.add("pop");
+ toast(`N° ${i}: ${stTxt(i)}`,{sn,fix:i})};
 $("#quick").onsubmit=e=>{e.preventDefault();const a=parseNums($("#qn").value);if(!a.length){toast("Scrivi dei numeri da 1 a "+TOT);return}
- const sn=snap(a);a.forEach(i=>apply(i,S.mode));save();queueSync(a);a.forEach(renderCell);renderStats();$("#qn").value="";toast(a.length+" figurine aggiornate",{sn})};
+ const sn=snap(a);a.forEach(i=>apply(i,"add"));commit(a);$("#qn").value="";
+ toast(a.length===1?`N° ${a[0]}: ${stTxt(a[0])}`:a.length+" figurine aggiunte",{sn,fix:a.length===1&&a[0]})};
+
+// pannello "correggi"
+const fix=$("#fix");let fixI=0,fixSn=null,fixArm=false,fixDown=false;
+function fixUpd(){const d=S.dup[fixI]||0;$("#fixT").textContent="Figurina N° "+fixI;$("#fixNow").textContent="Ora: "+stTxt(fixI);$("#fixN").textContent=d;
+ fix.querySelector("[data-s=miss]").setAttribute("aria-pressed",!owned(fixI));fix.querySelector("[data-s=have]").setAttribute("aria-pressed",owned(fixI)&&!d);
+ fix.querySelector("[data-s=minus]").disabled=!d}
+function openFix(i){if(fix.open&&fixI===i)return;if(fix.open)fix.close();
+ fixI=i;fixSn=snap([i]);fixArm=false;fixUpd();$("#toast").classList.remove("on");fix.showModal()}
+// il dito che ha aperto il pannello non deve premere un tasto: serve un nuovo tocco
+fix.addEventListener("pointerdown",e=>{fixArm=true;fixDown=e.target===fix});
+fix.onclick=e=>{if(e.target===fix){if(fixDown)fix.close();return}
+ const b=e.target.closest("[data-s]");if(!b||(!fixArm&&e.detail))return;const s=b.dataset.s;
+ if(s==="close"){fix.close();return}
+ apply(fixI,{miss:"miss",have:"have",plus:"dup",minus:"undup"}[s]);commit([fixI]);fixUpd()};
+fix.onclose=()=>{const sn=fixSn,i=fixI;fixSn=null;if(!sn)return;const [,h,d]=sn[0];
+ if(!!(h||d)!==owned(i)||(d||0)!==(S.dup[i]||0))toast(`N° ${i}: ${stTxt(i)}`,{sn,fix:i})};
 const goTo=el=>{const t=$(".tools"),sticky=getComputedStyle(t).position==="sticky";
  const off=$("nav").offsetHeight+(sticky?t.offsetHeight:0)+12;
  scrollTo({top:el.getBoundingClientRect().top+scrollY-off,behavior:matchMedia("(prefers-reduced-motion: reduce)").matches?"auto":"smooth"})};
@@ -306,10 +339,9 @@ async function start(){
    if(cfg.fb_pending){$("#fbNick").value=cfg.fb_pending.first||"";cur="completa";document.querySelectorAll("main>section").forEach(s=>s.hidden=s.id!=="completa")}else showAuth()}
   setInterval(()=>{if(logged&&!document.hidden){refreshProps();refreshMatches()}},60000);
  }else{
-  demoLoad();setMode(S.mode);fillProfile();renderAlbum();save();
+  demoLoad();fillProfile();renderAlbum();save();
   const h0=location.hash.slice(1);if(VIEWS.includes(h0)&&h0!=="album")show(h0);
  }
- setMode(S.mode);
 }
 start();
 }
