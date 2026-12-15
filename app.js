@@ -126,6 +126,7 @@ function renderStats(){
  $("#contee").innerHTML=SEZ.filter(s=>s.k>=0).map(sz=>{const C=CONTEE[sz.k],g=secCount(sz),n=sz.z-sz.a+1,p=Math.round(g/n*100);
   return `<button class="ct" data-j="${sz.a}" style="--c:${C.c}"><img src="${C.img}" alt=""><span><b>${C.s}</b><span class="pc">${p}%</span> <span class="muted">${g}/${n}</span><div class="bar"><i style="width:${p}%"></i></div></span></button>`}).join("");
  const own=TOT-myMiss().length,dups=myDups().reduce((s,i)=>s+S.dup[i],0);
+ $("#mstat").innerHTML=`${own} su ${TOT} (${Math.round(own/TOT*100)}%)<br><span class="muted">${dups} doppion${dups===1?"e":"i"} · ${TOT-own} mancanti</span>`;
  $("#tot").innerHTML=`<div><b>${Math.round(own/TOT*100)}%</b><span>album completo · ${own} su ${TOT}</span></div><div><b>${TOT-own}</b><span>figurine che ti mancano</span></div><div><b>${dups}</b><span>doppioni da scambiare</span></div>`;
  renderBadges();
  const s=S.soc||{};$("#profSum").textContent=(S.nick||"senza soprannome")+" · "+CONTEE[S.contea].n+(s.t&&s.pub&&s.h?" · "+socName(s):"");
@@ -256,14 +257,23 @@ fix.onclick=e=>{if(e.target===fix){if(fixDown)fix.close();return}
  if(s==="miss"||s==="have")fix.close()};
 fix.onclose=()=>{quiet=Date.now()+450;const sn=fixSn,i=fixI;fixSn=null;if(!sn)return;const [,h,d]=sn[0];
  if(!!(h||d)!==owned(i)||(d||0)!==(S.dup[i]||0))toast(`N° ${i}: ${stTxt(i)}`,{sn,fix:i})};
-const goTo=el=>{const t=$(".tools"),sticky=getComputedStyle(t).position==="sticky";
- const off=$("nav").offsetHeight+(sticky?t.offsetHeight:0)+12;
+const goTo=el=>{const t=$(".tools"),sticky=getComputedStyle(t).position==="sticky",mb=$(".mbar");
+ const off=$("nav").offsetHeight+(sticky?t.offsetHeight:0)+(mb.offsetHeight||0)+12;
  scrollTo({top:el.getBoundingClientRect().top+scrollY-off,behavior:matchMedia("(prefers-reduced-motion: reduce)").matches?"auto":"smooth"})};
 const jumpTo=i=>{let el=document.querySelector(`.cell[data-i="${i}"]`);if(!el)return;
  if(el.hidden)document.querySelector('#filt [data-f=all]').click();
  el.scrollIntoView({behavior:"smooth",block:"center"});el.classList.add("hit");el.focus({preventScroll:true});setTimeout(()=>el.classList.remove("hit"),1800)};
 $("#jump").onsubmit=e=>{e.preventDefault();const i=+$("#jn").value;if(i>=1&&i<=TOT)jumpTo(i);else toast("Numero da 1 a "+TOT)};
 $("#contee").onclick=e=>{const b=e.target.closest("[data-j]");if(b)goTo(document.getElementById("b"+b.dataset.j))};
+
+// cellulare: strumenti e profilo stanno nel menu (gli stessi elementi, spostati)
+const menu=$("#menu"),phone=matchMedia("(max-width:720px)"),menuParts=[".tools","#profD"].map(q=>[$(q),$(q).nextSibling]);
+function placeMenu(){menuParts.forEach(([el,next])=>{if(phone.matches)$("#menuBox").appendChild(el);else next.parentNode.insertBefore(el,next)});if(!phone.matches&&menu.open)menu.close()}
+phone.addEventListener("change",placeMenu);placeMenu();
+$("#menuBtn").onclick=()=>menu.showModal();$("#menuX").onclick=()=>menu.close();
+let menuDown=false;menu.addEventListener("pointerdown",e=>menuDown=e.target===menu);menu.addEventListener("click",e=>{if(e.target===menu&&menuDown)menu.close()});
+const inMenu=()=>menu.open&&(menu.close(),true);
+["#filt","#quick","#jump"].forEach(q=>$(q).addEventListener(q==="#filt"?"click":"submit",e=>{if(q!=="#filt"||e.target.closest("button"))inMenu()},true));
 
 // ------------------------------------------------ profilo
 const contOpts=CONTEE.map((c,i)=>`<option value="${i}">${c.n}</option>`).join("");
