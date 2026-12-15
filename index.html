@@ -52,6 +52,7 @@ html{scroll-padding-top:72px}
  .socpick button{padding:8px 12px;font-size:16px;min-height:50px}}
 .nowrap{flex-wrap:nowrap!important}
 
+
 nav{background:var(--dark);position:sticky;top:0;z-index:5;border-bottom:3px solid var(--goldbg)}
 nav .wrap{display:flex;gap:6px;overflow-x:auto;padding-block:8px}
 nav button{flex:none;border:0;background:transparent;color:#efe5d0;font-weight:800;padding:10px 16px;border-radius:999px;min-height:46px}
@@ -195,6 +196,31 @@ footer{background:var(--dark);color:#d8cdb7;padding:24px 0;font-size:15px;border
 footer a{color:#e8c98f}
 footer .motto{color:#e8c98f;font-size:15px}
 @media(prefers-reduced-motion:reduce){.toast,.cell{transition:none}.cell.pop,dialog.sheet[open]{animation:none}html{scroll-behavior:auto}}
+.mlabel{display:none}
+/* cellulare: in alto solo l'essenziale, il resto nel menu */
+.mbar{display:none}
+#menu .in{display:grid;gap:14px;max-height:85vh;overflow:auto}
+#menu .mh{display:flex;justify-content:space-between;align-items:center}
+#menu .tools{position:static;box-shadow:none;border:0;padding:0}
+#menu .tools .row{flex-direction:column;align-items:stretch}
+#menu #quick input,#menu #jump input{flex:1;width:auto!important}
+#menu #quick,#menu #jump{flex-wrap:nowrap}
+#menu details.cardd{margin:0}
+#menu .mlabel{display:block;font-weight:800;margin:0 0 -4px}
+#menu .seg{display:grid;grid-template-columns:repeat(3,minmax(0,1fr))}
+@media(max-width:720px){
+ .hero .motto,.hero .orn,.hero p.lead,.hero .crests,.hero .cta{display:none}
+ .hero .wrap{padding-block:10px 14px;grid-template-columns:minmax(0,1fr) 64px}.hero .shield{width:64px}.hero h1{font-size:40px}
+ .mbar{display:flex;gap:10px;align-items:center;position:sticky;top:65px;z-index:4;margin:0 -16px 12px;padding:8px 16px;background:var(--card);border-bottom:1px solid var(--line);box-shadow:0 6px 14px -12px #0007}
+ .mbar #menuBtn{flex:none;min-height:48px;font-size:18px;padding:8px 18px}
+ .mbar #mstat{flex:1;font-weight:800;line-height:1.2;font-size:15px}
+ .contee{grid-template-columns:repeat(4,minmax(0,1fr));gap:6px;margin-bottom:12px}
+ .ct{grid-template-columns:1fr;justify-items:center;text-align:center;gap:4px;padding:8px 4px;border-top-width:5px}
+ .ct>span{width:100%}.ct img{width:40px;height:40px}.ct b{font-size:16px}.ct .pc{font-size:17px}.ct .muted{display:none}
+ .tot{display:none}
+ .legend{font-size:14px;gap:4px 12px}
+ .block{scroll-margin-top:140px}
+}
 </style>
 </head>
 <body>
@@ -242,7 +268,8 @@ footer .motto{color:#e8c98f;font-size:15px}
    <label class="f" style="margin-top:10px">La tua contea<select name="contea" id="regContea"></select></label>
    <label class="f" style="margin-top:10px">Password (almeno 6 caratteri)<input type="password" name="password" autocomplete="new-password" required minlength="6" maxlength="100"></label>
    <label class="showpw"><input type="checkbox" data-showpw>Mostra la password</label>
-   <p class="note">Non chiediamo email né telefono. Segnati la password: senza, l'associazione può solo reimpostarla a mano.</p>
+   <p class="note" style="font-weight:700;color:var(--ink)">🔑 Scegli una password nuova, solo per questo sito e facile da ricordare. Non usare quella della mail o della banca: non possiamo garantirne la protezione.</p>
+   <p class="note">Non chiediamo email né telefono. Se la dimentichi, l'associazione può solo reimpostarla a mano.</p>
    <p class="note err" role="alert"></p>
    <button class="btn pri">Registrati</button>
   </form>
@@ -259,6 +286,7 @@ footer .motto{color:#e8c98f;font-size:15px}
  </form>
 </section>
 <section id="album">
+ <div class="mbar"><button class="btn gold" id="menuBtn" aria-haspopup="dialog">☰ Menu</button><span id="mstat"></span></div>
  <div class="contee" id="contee"></div>
  <div class="tot" id="tot"></div>
 
@@ -313,22 +341,25 @@ footer .motto{color:#e8c98f;font-size:15px}
 
  <div class="tools">
   <div class="row" style="justify-content:space-between">
-   <p class="hint" style="margin:0">Tocca per segnare: ogni tocco è una figurina trovata.<br><span class="muted">Tieni premuto per correggere.</span></p>
+   <p class="mlabel">Hai trovato tante figurine? Scrivi i numeri:</p>
    <form class="row" id="quick" style="gap:6px">
-    <input type="text" id="qn" placeholder="Più numeri: 3, 17, 40-45" aria-label="Aggiungi più numeri insieme" style="width:230px" inputmode="numeric">
+    <input type="text" id="qn" placeholder="Più numeri: 3, 17, 40-45" aria-label="Aggiungi più numeri insieme" style="width:230px">
     <button class="btn sm gold">Aggiungi</button>
    </form>
   </div>
   <div class="row" style="justify-content:space-between">
+   <p class="mlabel">Quali figurine mostrare:</p>
    <div class="seg" id="filt">
     <button data-f="all" aria-pressed="true" class="btn sm">Tutte</button>
     <button data-f="miss" aria-pressed="false" class="btn sm">Solo mancanti</button>
     <button data-f="dup" aria-pressed="false" class="btn sm">Solo doppioni</button>
    </div>
+   <p class="mlabel">Vai al numero:</p>
    <form class="row" id="jump" style="gap:6px"><input type="number" id="jn" min="1" max="581" placeholder="Vai al n°" aria-label="Vai al numero" style="width:130px"><button class="btn sm">Vai</button></form>
   </div>
  </div>
- <div class="legend" style="margin-top:10px"><span><i style="background:var(--missBg);border:2px dashed var(--missBd)"></i>Rossa: mi manca</span><span><i style="background:var(--haveBg);border:2px solid var(--haveBd)"></i>Verde ✓: ce l'ho</span><span><i style="background:var(--dupBg);border:2px solid var(--dupBd)"></i>Oro: doppioni (il numerino dice quanti)</span></div>
+ <p class="hint" style="margin:12px 0 4px">Tocca per segnare: ogni tocco è una figurina trovata. <span class="muted">Tieni premuto per correggere.</span></p>
+ <div class="legend" style="margin-top:6px"><span><i style="background:var(--missBg);border:2px dashed var(--missBd)"></i>Rossa: mi manca</span><span><i style="background:var(--haveBg);border:2px solid var(--haveBd)"></i>Verde ✓: ce l'ho</span><span><i style="background:var(--dupBg);border:2px solid var(--dupBd)"></i>Oro: doppioni (il numerino dice quanti)</span></div>
  <div id="blocks"></div>
 </section>
 
@@ -376,6 +407,10 @@ footer .motto{color:#e8c98f;font-size:15px}
 </div></footer>
 
 <dialog id="dlg"><form class="in" id="pform" method="dialog"></form></dialog>
+<dialog class="sheet" id="menu" aria-labelledby="menuT"><div class="in">
+ <div class="mh"><h2 id="menuT">Menu</h2><button class="btn" id="menuX">Chiudi</button></div>
+ <div id="menuBox"></div>
+</div></dialog>
 <dialog class="sheet" id="fix" aria-labelledby="fixT"><div class="in">
  <div class="fixhead"><span class="cell" id="fixCell" aria-hidden="true"></span><div><h2 id="fixT"></h2><p class="now" id="fixNow" aria-live="polite"></p></div></div>
  <button class="big miss" data-s="miss">Mi manca</button>
